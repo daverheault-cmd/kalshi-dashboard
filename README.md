@@ -64,3 +64,5 @@ npx wrangler pages dev public   # serves UI + Functions locally
 <!-- pages permission added -->
 
 <!-- branch main deploy -->
+
+<!-- native Pages git deploy -->
