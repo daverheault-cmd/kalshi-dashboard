@@ -54,3 +54,5 @@ npx wrangler pages dev public   # serves UI + Functions locally
 - All times Eastern, labeled ET.
 
 <!-- auto-deploy test 2026-12-23 -->
+
+<!-- auto-deploy retry 2026-12-23 14:26 -->
