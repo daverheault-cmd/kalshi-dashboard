@@ -58,3 +58,5 @@ npx wrangler pages dev public   # serves UI + Functions locally
 <!-- auto-deploy retry 2026-12-23 14:26 -->
 
 <!-- auto-deploy pages command fix -->
+
+<!-- new build token test -->
