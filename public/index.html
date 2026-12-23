@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalshi Dashboard</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--mut:#8b949e;--acc:#2ea043;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:16px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:18px 0 8px}
+.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:14px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.game{cursor:pointer}.game:hover{border-color:var(--acc)}.game.sel{border-color:var(--acc);outline:1px solid var(--acc)}
+.sig-row{cursor:pointer}.sig-row:hover td{background:rgba(46,160,67,.12)}
+.sig-row.sel td{background:rgba(46,160,67,.18)}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;text-align:right}td:first-child,th:first-child{text-align:left}
+.pos{color:var(--acc)}.neg{color:var(--bad)}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut)}
+a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}
+.chart-wrap{width:100%;margin:0 auto}
+canvas{width:100%;height:300px;display:block}.legend span{margin-right:16px;font-weight:600}
+@media (min-width:760px){.chart-wrap{max-width:860px}canvas{height:360px}}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:90px}
+.day{margin:14px 0 4px;font-weight:700;color:var(--mut);text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+</style></head><body><div class="wrap">
+<div class="row" style="justify-content:space-between">
+  <h1>Kalshi Dashboard</h1>
+  <div class="row"><button id="tab-nhl">NHL</button><button id="tab-nfl">NFL</button>
+  <button id="refresh">Refresh</button></div>
+</div>
+<p class="mut" id="status">Loading live Kalshi + ESPN data…</p>
+<p class="mut">Public/read-only data. No login, no real orders. Prices are cents per $1 contract (36¢ ≈ 36% implied).
+Estimate = DraftKings moneyline via ESPN, de-vigged. Signals are informational, not advice.</p>
+
+<h2 id="picker-title">Games</h2>
+<div id="picker"></div>
+
+<h2>Game detail</h2>
+<div class="card" id="detail">Pick a game above.</div>
+
+<h2>Signals — ranked by edge (estimate − ask − est. fee)</h2>
+<div class="card" id="signals">—</div>
+
+<h2 id="news-title">Headlines</h2>
+<div class="card" id="news">—</div>
+
+<h2>Paper trades <span class="tag">this browser only (localStorage)</span></h2>
+<div class="card" id="paper">No paper trades yet. Use “Paper buy” in game detail.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ET=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const ETDAY=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"long",month:"long",day:"numeric"});
+const fmtT=iso=>iso?ET.format(new Date(iso))+" ET":"start TBA";
+const cents=v=>v==null?"—":Math.round(v*100)+"¢";
+const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
+const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
+const COLORS=["#58a6ff","#f85149","#2ea043","#d29922","#bc8cff","#39c5cf"];
+let board=null,sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
+
+function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
+function games(){return board?.sports?.[sport]?.games||[]}
+function findGame(id){return games().find(g=>g.id===id)}
+// Shared by games-list entries and signal rows: select the game, refresh
+// both sections' selected highlights, redraw detail/chart, scroll to it.
+function selectGame(id){
+  selected=id; renderSignals(); renderPicker(); renderDetail(); loadHistory();
+  $("detail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function load(){
+  $("status").textContent="Refreshing…";
+  try{
+    const r=await fetch("/api/board"); if(!r.ok)throw new Error("HTTP "+r.status);
+    board=await r.json();
+    const err=board.errors?.[sport];
+    $("status").textContent=`${sport.toUpperCase()} · ${games().length} open games · updated ${fmtT(board.fetchedAt)}`+(err?` · error: ${err}`:"");
+    if(!selected||!findGame(selected)) selected=games()[0]?.id||null;
+    renderAll();
+    if(selected) loadHistory();
+  }catch(e){$("status").textContent="Couldn't load data: "+e.message+" — retrying automatically."}
+}
+function renderAll(){
+  $("tab-nhl").className=sport==="nhl"?"on":""; $("tab-nfl").className=sport==="nfl"?"on":"";
+  renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper();
+}
+function renderSignals(){
+  const rows=[];
+  for(const g of games()) for(const t of g.teams){const e=edge(t); if(e!=null)rows.push({g,t,e})}
+  rows.sort((a,b)=>b.e-a.e);
+  if(!rows.length){$("signals").innerHTML='<span class="mut">No estimates yet — DraftKings lines via ESPN usually post closer to game day.</span>';return}
+  $("signals").innerHTML=`<label class="mut">Edge threshold <input id="thr" type="number" step="0.5" min="0" value="${threshold*100}"> %</label>
+  <table><tr><th>Team</th><th>Game (ET)</th><th>Ask</th><th>Estimate</th><th>Edge</th><th>Signal</th></tr>`+
+  rows.slice(0,15).map(({g,t,e})=>`<tr class="sig-row ${g.id===selected?"sel":""}" data-id="${g.id}" title="Show this game in the chart above"><td><b>${t.code}</b> <span class="mut">${t.name}</span></td>
+    <td>${g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(g.start)}</td><td>${cents(t.ask)}</td><td>${pct(t.estimate)}</td>
+    <td class="${e>0?"pos":"neg"}">${(e*100).toFixed(1)}%</td>
+    <td>${e>=threshold?'<b class="pos">BUY</b>':e>0?"WATCH":'<span class="mut">OVERPRICED</span>'}</td></tr>`).join("")+"</table>";
+  $("thr").onchange=ev=>{threshold=Math.max(0,(parseFloat(ev.target.value)||0)/100);renderSignals()};
+  document.querySelectorAll(".sig-row").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
+}
+function renderPicker(){
+  $("picker-title").textContent=`${sport.toUpperCase()} games (${games().length} open)`;
+  if(!games().length){$("picker").innerHTML='<div class="card">No open game markets right now — check back closer to the next slate.</div>';return}
+  let html="",lastDay="";
+  for(const g of games()){
+    const day=g.start?ETDAY.format(new Date(g.start)):"Date TBA";
+    if(day!==lastDay){html+=`<div class="day">${day}</div>`;lastDay=day}
+    html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
+      <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
+      <table>${g.teams.map(t=>`<tr><td>${t.name}</td><td>bid ${cents(t.bid)}</td><td>ask ${cents(t.ask)}</td><td>last ${cents(t.last)}</td>
+      <td>est ${pct(t.estimate)}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`).join("")}</table></div>`;
+  }
+  $("picker").innerHTML=html;
+  document.querySelectorAll(".game").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
+}
+function renderNews(){
+  $("news-title").textContent=`${sport.toUpperCase()} headlines — top 5 from ESPN`;
+  const items=board?.sports?.[sport]?.headlines||[];
+  $("news").innerHTML=items.length?items.map(a=>`<p style="margin:8px 0"><a href="${a.url}" target="_blank" rel="noopener">${a.headline}</a>
+    <span class="mut"> ${a.byline?a.byline+" · ":""}${a.published?fmtT(a.published):""}</span></p>`).join("")
+    :'<span class="mut">Headlines unavailable from ESPN right now.</span>';
+}
+function renderDetail(){
+  const g=findGame(selected); if(!g){$("detail").textContent="Pick a game above.";return}
+  $("detail").innerHTML=`
+   <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
+   <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
+   <table><tr><th>Team</th><th>Bid</th><th>Ask</th><th>Last</th><th>Estimate</th><th>Edge</th><th></th></tr>
+   ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td>${cents(t.bid)}</td><td>${cents(t.ask)}</td>
+     <td>${cents(t.last)}</td><td>${pct(t.estimate)}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
+     <td><button data-paper="${i}">Paper buy @ ask</button></td></tr>`).join("")}</table>
+   <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
+   <span class="legend">${g.teams.map((t,i)=>`<span style="color:${COLORS[i]}">— ${t.code} Kalshi</span>`).join("")}
+   ${sport==="nfl"?'<span class="mut">ESPN Predictor shown in chart note</span>':""}</span></div>
+   <div class="chart-wrap"><canvas id="chart" width="860" height="360"></canvas></div>
+   <p class="mut" id="chart-note">Loading price history…</p>`;
+  document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{range=b.dataset.range;renderDetail();loadHistory()});
+  document.querySelectorAll("[data-paper]").forEach(b=>b.onclick=()=>paperBuy(g,g.teams[+b.dataset.paper]));
+  drawChart();
+}
+async function loadHistory(){
+  const g=findGame(selected); if(!g)return;
+  const q=new URLSearchParams({series:g.series,a:g.teams[0].ticker,b:g.teams[1].ticker,range,sport,espnId:g.espnId||""});
+  try{const r=await fetch("/api/history?"+q); hist=await r.json()}catch{hist=null}
+  drawChart();
+}
+function drawChart(){
+  const c=$("chart"),g=findGame(selected); if(!c||!g)return;
+  // Size the backing store to the (CSS-capped) display size × DPR so the
+  // chart is drawn at its real width, not stretched from a fixed bitmap.
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=c.clientWidth||860,H=c.clientHeight||360,pad=44;
+  const bw=Math.round(W*dpr),bh=Math.round(H*dpr);
+  if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh}
+  const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);ctx.fillStyle="#8b949e";ctx.font="12px sans-serif";
+  const note=$("chart-note");
+  const all=hist?[...hist.a,...hist.b]:[];
+  // Y-axis auto-zoom: scale to the plotted data (both teams' history plus
+  // their estimate lines, so those stay visible) with ±5¢ padding and a
+  // minimum 20¢ span, clamped to 0–100¢. Falls back to 0–100¢ with no data.
+  let yMin=0,yMax=1;
+  const vals=all.map(p=>p.p).concat(g.teams.map(t=>t.estimate))
+    .filter(v=>v!=null&&isFinite(v));
+  if(vals.length){
+    yMin=Math.min(...vals)-0.05; yMax=Math.max(...vals)+0.05;
+    if(yMax-yMin<0.20){const mid=(yMin+yMax)/2;yMin=mid-0.10;yMax=mid+0.10}
+    yMin=Math.max(0,yMin); yMax=Math.min(1,yMax);
+    if(yMax-yMin<0.20){ // clamping ate the span at an edge — regrow inward
+      if(yMin===0)yMax=Math.min(1,0.20); else if(yMax===1)yMin=Math.max(0,0.80);
+    }
+  }
+  const yFor=v=>H-pad-(v-yMin)/(yMax-yMin)*(H-2*pad);
+  // Gridlines/ticks at a step that suits the zoomed span; the 50¢ reference
+  // line is always drawn (slightly brighter) when it falls in range.
+  const span=yMax-yMin,step=span<=0.30?0.05:span<=0.60?0.10:0.25;
+  const ticks=new Set();
+  for(let v=Math.ceil(yMin/step)*step;v<=yMax+1e-9;v+=step)ticks.add(Math.round(v*100)/100);
+  if(yMin<=0.5&&0.5<=yMax)ticks.add(0.5);
+  for(const v of [...ticks].sort((a,b)=>a-b)){
+    const yy=yFor(v);
+    ctx.strokeStyle=v===0.5?"#484f58":"#30363d";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
+    ctx.fillText(Math.round(v*100)+"¢",8,yy+4);
+  }
+  if(!hist){if(note)note.textContent="Price history unavailable right now.";return}
+  if(!all.length){if(note)note.textContent="No price history yet for this range.";return}
+  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t),t0+1);
+  [hist.a,hist.b].forEach((pts,i)=>{
+    ctx.strokeStyle=COLORS[i];ctx.lineWidth=2;ctx.beginPath();
+    pts.forEach((p,j)=>{const x=pad+(p.t-t0)/(t1-t0)*(W-pad-16),y=yFor(p.p);
+      j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+    // estimate dashed line for this team
+    const est=g.teams[i].estimate;
+    if(est!=null){ctx.setLineDash([5,5]);ctx.lineWidth=1;const y=yFor(est);
+      ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-10,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=COLORS[i];
+      ctx.fillText(g.teams[i].code+" est "+pct(est),W-150,y<pad+14?y+16:y-5);
+      ctx.fillStyle="#8b949e"}
+  });
+  const tf=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  ctx.fillText(tf.format(t0)+" ET",pad,H-14);ctx.fillText(tf.format(t1)+" ET",W-170,H-14);
+  if(note){let s=`Both teams, ${range}. Y-axis zoomed to ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed = de-vigged estimate.`;
+    if(hist.predictor)s+=` ESPN Matchup Predictor: ${g.teams[0].code} ${pct(hist.predictor.away)} / ${g.teams[1].code} ${pct(hist.predictor.home)}.`;
+    else if(sport==="nhl")s+=" ESPN publishes no Matchup Predictor for NHL.";
+    note.textContent=s}
+}
+// Paper trades — browser-local only, never sent anywhere.
+const paper=()=>JSON.parse(localStorage.getItem("kalshi-paper")||"[]");
+function paperBuy(g,t){if(t.ask==null)return;const p=paper();
+  p.push({id:Date.now(),sport,game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:t.ask,at:new Date().toISOString(),closed:null});
+  localStorage.setItem("kalshi-paper",JSON.stringify(p));renderPaper()}
+function renderPaper(){
+  const p=paper(); if(!p.length){$("paper").textContent="No paper trades yet. Use “Paper buy” in game detail.";return}
+  const cur={}; for(const s of["nhl","nfl"])for(const g of board?.sports?.[s]?.games||[])for(const t of g.teams)cur[t.ticker]=t;
+  $("paper").innerHTML="<table><tr><th>Team</th><th>Game</th><th>Bought</th><th>Now (bid)</th><th>P/L per contract</th><th></th></tr>"+
+   p.map((x,i)=>{const now=x.closed??cur[x.ticker]?.bid;const pl=now==null?null:now-x.price;
+    return `<tr><td><b>${x.code}</b></td><td>${x.game}</td><td>${cents(x.price)}</td><td>${cents(now)}</td>
+    <td class="${(pl??0)>=0?"pos":"neg"}">${pl==null?"—":(pl>=0?"+":"")+(pl*100).toFixed(1)+"¢"}</td>
+    <td>${x.closed==null?`<button data-close="${i}">Close @ bid</button>`:'<span class="mut">closed</span>'}</td></tr>`}).join("")+"</table>";
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const p2=paper(),x=p2[+b.dataset.close];
+    const now=cur[x.ticker]?.bid; if(now!=null){x.closed=now;localStorage.setItem("kalshi-paper",JSON.stringify(p2));renderPaper()}});
+}
+$("tab-nhl").onclick=()=>{sport="nhl";selected=null;load()};
+$("tab-nfl").onclick=()=>{sport="nfl";selected=null;load()};
+$("refresh").onclick=load;
+let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,150)});
+load(); setInterval(load,60000);
+</script></body></html>
