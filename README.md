@@ -52,3 +52,5 @@ npx wrangler pages dev public   # serves UI + Functions locally
 - Signals: edge = estimate − ask − estimated Kalshi taker fee (0.07·p·(1−p)).
   Informational only, not betting advice. No real orders are possible here.
 - All times Eastern, labeled ET.
+
+<!-- auto-deploy test 2026-12-23 -->
