@@ -60,3 +60,5 @@ npx wrangler pages dev public   # serves UI + Functions locally
 <!-- auto-deploy pages command fix -->
 
 <!-- new build token test -->
+
+<!-- pages permission added -->
