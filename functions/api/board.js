@@ -47,11 +47,11 @@ async function espnEvents(espnPath, dates) {
   const byPair = new Map();
   await Promise.all(dates.map(async (dt) => {
     try {
-      const d = await getJSON(`${ESPN}/${espnPath}/scoreboard?dates=${dt}`, 120);
+      const d = await getJSON(`${ESPN}/${espnPath}/scoreboard?dates=${dt}`, 30);
       for (const e of d.events || []) {
         const comp = e.competitions?.[0]; if (!comp) continue;
         const teams = {};
-        for (const c of comp.competitors || []) teams[c.team.abbreviation] = { homeAway: c.homeAway, name: c.team.displayName };
+        for (const c of comp.competitors || []) teams[c.team.abbreviation] = { homeAway: c.homeAway, name: c.team.displayName, score: c.score ?? null };
         const codes = Object.keys(teams).sort();
         if (codes.length !== 2) continue;
         const odds = (comp.odds || []).find((o) => o.moneyline) || null;
@@ -68,8 +68,11 @@ async function espnEvents(espnPath, dates) {
             estimates = {}; for (const k in raw) estimates[k] = raw[k] / sum; // de-vigged
           }
         }
+        const st = e.status || comp.status || {};
         byPair.set(codes.join("|"), { espnId: e.id, start: e.date, teams, estimates,
-          provider: odds?.provider?.displayName || null });
+          provider: odds?.provider?.displayName || null,
+          live: { state: st.type?.state || null, detail: st.type?.shortDetail || st.type?.detail || null,
+                  period: st.period ?? null, clock: st.displayClock || null, completed: !!st.type?.completed } });
       }
     } catch { /* one slate date failing shouldn't zero the board */ }
   }));
@@ -111,13 +114,14 @@ async function buildSport(key) {
     for (const t of teams) {
       t.estimate = match?.estimates?.[t.code] ?? null;
       t.homeAway = match?.teams?.[t.code]?.homeAway || null;
+      t.score = match?.teams?.[t.code]?.score ?? null;
       if (match?.teams?.[t.code]?.name) t.name = match.teams[t.code].name;
     }
     // Away first, home second when ESPN matched
     teams.sort((a, b) => (a.homeAway === "away" ? -1 : 1) - (b.homeAway === "away" ? -1 : 1));
     games.push({ id: eventTicker, sport: key, series: cfg.series, teams,
       start: match?.start || null, espnId: match?.espnId || null,
-      estimateProvider: match?.provider || null,
+      estimateProvider: match?.provider || null, live: match?.live || null,
       volume: teams.reduce((a, t) => a + t.volume, 0) });
   }
   games.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")));

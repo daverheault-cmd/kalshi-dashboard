@@ -73,6 +73,10 @@ function model(t){
   const u=Math.min(0.15,0.04+disagree*0.5);
   return {p:m,lo:Math.max(0.01,m-u),hi:Math.min(0.99,m+u),u};
 }
+const liveTxt=g=>{if(!g.live)return "";const L=g.live;
+  if(L.state==="in")return `<b class="pos">● LIVE</b> ${g.teams.map(t=>t.code+" "+(t.score??"—")).join(" · ")} — ${L.detail||("Period "+L.period+" · "+(L.clock||""))}`;
+  if(L.state==="post")return `<span class="mut">Final: ${g.teams.map(t=>t.code+" "+(t.score??"—")).join(" · ")}</span>`;
+  return ""};
 const modelTxt=t=>{const m=model(t);return m?`${pct(m.p)} ±${(m.u*100).toFixed(0)}%`:"NO ESTIMATE"};
 function games(){return board?.sports?.[sport]?.games||[]}
 function findGame(id){return games().find(g=>g.id===id)}
@@ -122,6 +126,7 @@ function renderPicker(){
     if(day!==lastDay){html+=`<div class="day">${day}</div>`;lastDay=day}
     html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
       <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
+      ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}
       <table>${g.teams.map(t=>`<tr><td>${t.name}</td><td>bid ${cents(t.bid)}</td><td>ask ${cents(t.ask)}</td><td>last ${cents(t.last)}</td>
       <td>est ${pct(t.estimate)}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`).join("")}</table></div>`;
   }
@@ -140,6 +145,7 @@ function renderDetail(){
   $("detail").innerHTML=`
    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
    <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
+   ${liveTxt(g)?`<div style="margin:6px 0;font-size:16px">${liveTxt(g)}</div>`:""}
    <table><tr><th>Team</th><th>Bid</th><th>Ask</th><th>Last</th><th>Estimate</th><th>Model ±unc.</th><th>Model−market</th><th>Edge</th><th></th></tr>
    ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td>${cents(t.bid)}</td><td>${cents(t.ask)}</td>
      <td>${cents(t.last)}</td><td>${pct(t.estimate)}</td><td>${modelTxt(t)}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
