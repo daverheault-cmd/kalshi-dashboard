@@ -54,6 +54,7 @@ const $=id=>document.getElementById(id);
 const ET=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const ETDAY=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"long",month:"long",day:"numeric"});
 const fmtT=iso=>iso?ET.format(new Date(iso))+" ET":"start TBA";
+const price=t=>(t.bid!=null&&t.ask!=null)?(t.bid+t.ask)/2:(t.last??t.ask??t.bid);
 const cents=v=>v==null?"—":Math.round(v*100)+"¢";
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
@@ -109,9 +110,9 @@ function renderSignals(){
   rows.sort((a,b)=>b.e-a.e);
   if(!rows.length){$("signals").innerHTML='<span class="mut">No estimates yet — DraftKings lines via ESPN usually post closer to game day.</span>';return}
   $("signals").innerHTML=`<label class="mut">Edge threshold <input id="thr" type="number" step="0.5" min="0" value="${threshold*100}"> %</label>
-  <table><tr><th>Team</th><th>Game (ET)</th><th>Ask</th><th>Estimate</th><th>Edge</th><th>Signal</th></tr>`+
+  <table><tr><th>Team</th><th>Game (ET)</th><th>Price</th><th>Estimate</th><th>Edge</th><th>Signal</th></tr>`+
   rows.slice(0,15).map(({g,t,e})=>`<tr class="sig-row ${g.id===selected?"sel":""}" data-id="${g.id}" title="Show this game in the chart above"><td><b>${t.code}</b> <span class="mut">${t.name}</span></td>
-    <td>${g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(g.start)}</td><td>${cents(t.ask)}</td><td>${pct(t.estimate)}</td>
+    <td>${g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(g.start)}</td><td>${cents(price(t))}</td><td>${pct(t.estimate)}</td>
     <td class="${e>0?"pos":"neg"}">${(e*100).toFixed(1)}%</td>
     <td>${e>=threshold?'<b class="pos">BUY</b>':e>0?"WATCH":'<span class="mut">OVERPRICED</span>'}</td></tr>`).join("")+"</table>";
   $("thr").onchange=ev=>{threshold=Math.max(0,(parseFloat(ev.target.value)||0)/100);renderSignals()};
@@ -127,7 +128,7 @@ function renderPicker(){
     html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
       <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
       ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}
-      <table>${g.teams.map(t=>`<tr><td>${t.name}</td><td>bid ${cents(t.bid)}</td><td>ask ${cents(t.ask)}</td><td>last ${cents(t.last)}</td>
+      <table>${g.teams.map(t=>`<tr><td>${t.name}</td><td><b>${cents(price(t))}</b></td>
       <td>est ${pct(t.estimate)}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`).join("")}</table></div>`;
   }
   $("picker").innerHTML=html;
@@ -146,9 +147,8 @@ function renderDetail(){
    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
    <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
    ${liveTxt(g)?`<div style="margin:6px 0;font-size:16px">${liveTxt(g)}</div>`:""}
-   <table><tr><th>Team</th><th>Bid</th><th>Ask</th><th>Last</th><th>Estimate</th><th>Model ±unc.</th><th>Model−market</th><th>Edge</th><th></th></tr>
-   ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td>${cents(t.bid)}</td><td>${cents(t.ask)}</td>
-     <td>${cents(t.last)}</td><td>${pct(t.estimate)}</td><td>${modelTxt(t)}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
+   <table><tr><th>Team</th><th>Price</th><th>Estimate</th><th>Model ±unc.</th><th>Model−market</th><th>Edge</th><th></th></tr>
+   ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td><b>${cents(price(t))}</b></td><td>${pct(t.estimate)}</td><td>${modelTxt(t)}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
      <td><button data-paper="${i}">Paper buy @ ask</button></td></tr>`).join("")}</table>
    <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
    <span class="legend">${g.teams.map((t,i)=>`<span style="color:${COLORS[i]}">— ${t.code} Kalshi</span>`).join("")}
