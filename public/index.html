@@ -43,6 +43,9 @@ Estimate = DraftKings moneyline via ESPN, de-vigged. Signals are informational, 
 <h2 id="news-title">Headlines</h2>
 <div class="card" id="news">—</div>
 
+<h2>Model calibration</h2>
+<div class="card" id="calib">—</div>
+
 <h2>Paper trades <span class="tag">this browser only (localStorage)</span></h2>
 <div class="card" id="paper">No paper trades yet. Use “Paper buy” in game detail.</div>
 </div>
@@ -58,6 +61,19 @@ const COLORS=["#58a6ff","#f85149","#2ea043","#d29922","#bc8cff","#39c5cf"];
 let board=null,sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
+// Match-prediction model (skill: match-prediction). No independent ratings
+// feed yet, so the model shrinks the de-vigged sportsbook estimate toward
+// 50% (markets are efficient; shrinkage is the honest prior) and reports an
+// uncertainty band that widens when estimate and Kalshi market disagree.
+// Market = benchmark. Not betting advice.
+function model(t){
+  if(t.estimate==null)return null;
+  const m=0.5+(t.estimate-0.5)*0.85;
+  const disagree=t.ask==null?0.03:Math.abs(t.estimate-t.ask);
+  const u=Math.min(0.15,0.04+disagree*0.5);
+  return {p:m,lo:Math.max(0.01,m-u),hi:Math.min(0.99,m+u),u};
+}
+const modelTxt=t=>{const m=model(t);return m?`${pct(m.p)} ±${(m.u*100).toFixed(0)}%`:"NO ESTIMATE"};
 function games(){return board?.sports?.[sport]?.games||[]}
 function findGame(id){return games().find(g=>g.id===id)}
 // Shared by games-list entries and signal rows: select the game, refresh
@@ -81,7 +97,7 @@ async function load(){
 }
 function renderAll(){
   $("tab-nhl").className=sport==="nhl"?"on":""; $("tab-nfl").className=sport==="nfl"?"on":"";
-  renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper();
+  renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper(); renderCalib();
 }
 function renderSignals(){
   const rows=[];
@@ -124,9 +140,9 @@ function renderDetail(){
   $("detail").innerHTML=`
    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
    <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
-   <table><tr><th>Team</th><th>Bid</th><th>Ask</th><th>Last</th><th>Estimate</th><th>Edge</th><th></th></tr>
+   <table><tr><th>Team</th><th>Bid</th><th>Ask</th><th>Last</th><th>Estimate</th><th>Model ±unc.</th><th>Model−market</th><th>Edge</th><th></th></tr>
    ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td>${cents(t.bid)}</td><td>${cents(t.ask)}</td>
-     <td>${cents(t.last)}</td><td>${pct(t.estimate)}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
+     <td>${cents(t.last)}</td><td>${pct(t.estimate)}</td><td>${modelTxt(t)}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
      <td><button data-paper="${i}">Paper buy @ ask</button></td></tr>`).join("")}</table>
    <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
    <span class="legend">${g.teams.map((t,i)=>`<span style="color:${COLORS[i]}">— ${t.code} Kalshi</span>`).join("")}
@@ -204,10 +220,22 @@ function drawChart(){
     else if(sport==="nhl")s+=" ESPN publishes no Matchup Predictor for NHL.";
     note.textContent=s}
 }
+function renderCalib(){
+  const p=paper().filter(x=>x.closed!=null&&x.model!=null);
+  if(p.length<10){$("calib").innerHTML=`<span class="mut">Insufficient resolved paper picks (${p.length}/10) — Brier score, log loss, and calibration curve appear once enough picks resolve. No fake scores. Methodology: model shrinks the de-vigged sportsbook estimate toward 50% with an uncertainty band; Kalshi market is the benchmark. Not betting advice.</span>`;return}
+  let brier=0,ll=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
+  for(const x of p){const y=x.closed>=0.99?1:0; brier+=(x.model-y)**2;
+    ll+=-(y*Math.log(x.model)+(1-y)*Math.log(1-x.model));
+    const b=bins[Math.min(4,Math.floor(x.model*5))]; b.n++; b.pred+=x.model; b.act+=y}
+  $("calib").innerHTML=`<p>Resolved picks: <b>${p.length}</b> · Brier <b>${(brier/p.length).toFixed(3)}</b> (lower better) · Log loss <b>${(ll/p.length).toFixed(3)}</b></p>
+  <table><tr><th>Predicted bin</th><th>n</th><th>Avg predicted</th><th>Actual frequency</th></tr>
+  ${bins.map((b,i)=>`<tr><td>${i*20}–${i*20+20}%</td><td>${b.n}</td><td>${b.n?pct(b.pred/b.n):"—"}</td><td>${b.n?pct(b.act/b.n):"—"}</td></tr>`).join("")}</table>
+  <p class="mut">Calibrated = predicted ≈ actual. Market is the benchmark; models rarely beat efficient markets.</p>`;
+}
 // Paper trades — browser-local only, never sent anywhere.
 const paper=()=>JSON.parse(localStorage.getItem("kalshi-paper")||"[]");
 function paperBuy(g,t){if(t.ask==null)return;const p=paper();
-  p.push({id:Date.now(),sport,game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:t.ask,at:new Date().toISOString(),closed:null});
+  p.push({id:Date.now(),sport,game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:t.ask,model:model(t)?.p??null,at:new Date().toISOString(),closed:null});
   localStorage.setItem("kalshi-paper",JSON.stringify(p));renderPaper()}
 function renderPaper(){
   const p=paper(); if(!p.length){$("paper").textContent="No paper trades yet. Use “Paper buy” in game detail.";return}
