@@ -3,24 +3,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalshi Dashboard</title>
 <style>
+/* Design: Ant density for data + HIG clarity/targets + Material adaptive width */
 :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--mut:#8b949e;--acc:#2ea043;--warn:#d29922;--bad:#f85149}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:1100px;margin:auto;padding:16px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:18px 0 8px}
-.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:auto;padding:16px}
+@media(min-width:840px){.wrap{padding:24px}}
+h1{font-size:20px;line-height:28px;margin:0;font-weight:600}
+h2{font-size:16px;line-height:24px;margin:24px 0 8px;font-weight:600}
+.mut{color:var(--mut);font-size:12px;line-height:20px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:0 16px;min-height:44px;cursor:pointer;font-size:14px}
 button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0}
 .game{cursor:pointer}.game:hover{border-color:var(--acc)}.game.sel{border-color:var(--acc);outline:1px solid var(--acc)}
 .sig-row{cursor:pointer}.sig-row:hover td{background:rgba(46,160,67,.12)}
 .sig-row.sel td{background:rgba(46,160,67,.18)}
-table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;text-align:right}td:first-child,th:first-child{text-align:left}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}
 .pos{color:var(--acc)}.neg{color:var(--bad)}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut)}
 a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}
 .chart-wrap{width:100%;margin:0 auto}
 canvas{width:100%;height:300px;display:block}.legend span{margin-right:16px;font-weight:600}
 @media (min-width:760px){.chart-wrap{max-width:860px}canvas{height:360px}}
-input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:90px}
-.day{margin:14px 0 4px;font-weight:700;color:var(--mut);text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:64px}
+.day{color:var(--mut);font-weight:600;margin:16px 0 4px}
 </style></head><body><div class="wrap">
 <div class="row" style="justify-content:space-between">
   <h1>David's Kalshi Dashboard</h1>
