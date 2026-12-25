@@ -101,7 +101,9 @@ async function buildSport(key) {
   const dates = [...new Set([...events.keys()].map(tickerDate).filter(Boolean))];
   const [espn, news] = await Promise.all([espnEvents(cfg.espn, dates), headlines(cfg.espn)]);
   const games = [];
-  for (const [eventTicker, ms] of events) {
+  for (const [eventTicker, rawMs] of events) {
+    // Kalshi pagination/listings can repeat a market; one row per ticker.
+    const ms = [...new Map(rawMs.map((m) => [m.ticker, m])).values()];
     if (ms.length !== 2) continue;
     const teams = ms.map((m) => {
       const rawCode = m.ticker.split("-").pop();
@@ -122,10 +124,34 @@ async function buildSport(key) {
     games.push({ id: eventTicker, sport: key, series: cfg.series, teams,
       start: match?.start || null, espnId: match?.espnId || null,
       estimateProvider: match?.provider || null, live: match?.live || null,
-      volume: teams.reduce((a, t) => a + t.volume, 0) });
+      volume: teams.reduce((a, t) => a + t.volume, 0), _date: tickerDate(eventTicker) });
   }
-  games.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")));
-  return { games, headlines: news };
+  // Dedupe duplicate listings of the same game (e.g. Kalshi listing the
+  // same matchup under two event tickers, reversed team order included).
+  // Same ESPN event, or same team pair + start, or (when ESPN didn't
+  // match) same pair + slate date = one game. Keep the richer listing:
+  // estimates first, then volume, then priced teams.
+  const score = (g) => g.teams.filter((t) => t.estimate != null).length * 1e12
+    + (g.volume || 0) + g.teams.filter((t) => t.bid != null && t.ask != null).length;
+  const byKey = new Map();
+  for (const g of games) {
+    const pair = g.teams.map((t) => t.code).sort().join("|");
+    const keys = [];
+    if (g.espnId) keys.push("espn:" + g.espnId);
+    if (g.start) keys.push("pair-start:" + pair + "|" + g.start);
+    if (!g.start && g._date) keys.push("pair-date:" + pair + "|" + g._date);
+    const hit = keys.find((k) => byKey.has(k));
+    if (!hit) { for (const k of keys) byKey.set(k, g); continue; }
+    const prev = byKey.get(hit);
+    const keep = score(g) > score(prev) ? g : prev;
+    for (const k of keys) byKey.set(k, keep);
+    // repoint any other keys that referenced the loser
+    for (const [k, v] of byKey) if (v !== keep && (v === prev || v === g)) byKey.set(k, keep);
+  }
+  const deduped = [...new Set(byKey.values())];
+  for (const g of deduped) delete g._date;
+  deduped.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")));
+  return { games: deduped, headlines: news };
 }
 
 export async function onRequestGet() {
