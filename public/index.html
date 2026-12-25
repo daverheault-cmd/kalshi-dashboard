@@ -73,9 +73,25 @@ function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fe
 // 50% (markets are efficient; shrinkage is the honest prior) and reports an
 // uncertainty band that widens when estimate and Kalshi market disagree.
 // Market = benchmark. Not betting advice.
+// Anti-overfitting trial log (append-only): every variant is predeclared
+// BEFORE its forward paper picks resolve. Never edit a row or tune
+// mid-window — a change starts a NEW variant judged on future picks only.
+// Kill criteria, set in advance: no verdict under 10 resolved picks
+// (ideally 30); kill if Brier is worse than the Kalshi market benchmark
+// on the same picks, log loss is worse than flat 50% (0.693), or mean
+// calibration error exceeds 10pp. Forward paper picks are the holdout.
+const VARIANTS=[
+ {id:"v1-shrink085",predeclared:"2026-12-24",shrinkage:0.85,
+  band:"±4pp + 0.5×|estimate−ask|, cap ±15pp",
+  noEstimate:"no de-vigged sportsbook estimate → NO ESTIMATE",
+  hypothesis:"Shrinking the de-vigged book estimate toward 50% beats the raw Kalshi price on Brier",
+  scanCount:1,window:"forward paper picks from 2026-12-24; verdict ≥10 resolved, ideally 30",
+  status:"ACTIVE"}
+];
+const ACTIVE=VARIANTS[VARIANTS.length-1];
 function model(t){
   if(t.estimate==null)return null;
-  const m=0.5+(t.estimate-0.5)*0.85;
+  const m=0.5+(t.estimate-0.5)*ACTIVE.shrinkage;
   const disagree=t.ask==null?0.03:Math.abs(t.estimate-t.ask);
   const u=Math.min(0.15,0.04+disagree*0.5);
   return {p:m,lo:Math.max(0.01,m-u),hi:Math.min(0.99,m+u),u};
@@ -234,20 +250,40 @@ function drawChart(){
 }
 function renderCalib(){
   const p=paper().filter(x=>x.closed!=null&&x.model!=null);
-  if(p.length<10){$("calib").innerHTML=`<span class="mut">Insufficient resolved paper picks (${p.length}/10) — Brier score, log loss, and calibration curve appear once enough picks resolve. No fake scores. Methodology: model shrinks the de-vigged sportsbook estimate toward 50% with an uncertainty band; Kalshi market is the benchmark. Not betting advice.</span>`;return}
-  let brier=0,ll=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
+  let brier=0,ll=0,mBrier=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
   for(const x of p){const y=x.closed>=0.99?1:0; brier+=(x.model-y)**2;
     ll+=-(y*Math.log(x.model)+(1-y)*Math.log(1-x.model));
+    if(x.price!=null)mBrier+=(x.price-y)**2;
     const b=bins[Math.min(4,Math.floor(x.model*5))]; b.n++; b.pred+=x.model; b.act+=y}
-  $("calib").innerHTML=`<p>Resolved picks: <b>${p.length}</b> · Brier <b>${(brier/p.length).toFixed(3)}</b> (lower better) · Log loss <b>${(ll/p.length).toFixed(3)}</b></p>
+  const n=p.length;
+  const calErr=n?bins.reduce((a,b)=>a+(b.n?Math.abs(b.pred/b.n-b.act/b.n)*b.n:0),0)/n:null;
+  let verdict;
+  if(n<10)verdict=`<b>NO VERDICT</b> — ${n}/10 resolved picks (ideally 30). No fake scores.`;
+  else{
+    const fails=[];
+    if(brier/n>mBrier/n)fails.push("Brier worse than market benchmark");
+    if(ll/n>Math.LN2)fails.push("log loss worse than flat 50%");
+    if(calErr>0.10)fails.push("mean calibration error >10pp");
+    verdict=fails.length?`<b class="neg">KILL ${ACTIVE.id}</b> — ${fails.join("; ")}${n<30?" (provisional, under 30 picks)":""}`
+      :`<b class="pos">SURVIVES</b> — passes all kill criteria${n<30?" so far (provisional, under 30 picks)":""}`;
+  }
+  const summary=n<10
+    ?`<p class="mut">Insufficient resolved paper picks (${n}/10) — Brier score, log loss, and calibration curve appear once enough picks resolve.</p>`
+    :`<p>Resolved picks: <b>${n}</b> · Brier <b>${(brier/n).toFixed(3)}</b> vs market <b>${(mBrier/n).toFixed(3)}</b> (lower better) · Log loss <b>${(ll/n).toFixed(3)}</b> vs flat 50% 0.693 · Mean calibration error <b>${(calErr*100).toFixed(1)}pp</b></p>
   <table><tr><th>Predicted bin</th><th>n</th><th>Avg predicted</th><th>Actual frequency</th></tr>
-  ${bins.map((b,i)=>`<tr><td>${i*20}–${i*20+20}%</td><td>${b.n}</td><td>${b.n?pct(b.pred/b.n):"—"}</td><td>${b.n?pct(b.act/b.n):"—"}</td></tr>`).join("")}</table>
-  <p class="mut">Calibrated = predicted ≈ actual. Market is the benchmark; models rarely beat efficient markets.</p>`;
+  ${bins.map((b,i)=>`<tr><td>${i*20}–${i*20+20}%</td><td>${b.n}</td><td>${b.n?pct(b.pred/b.n):"—"}</td><td>${b.n?pct(b.act/b.n):"—"}</td></tr>`).join("")}</table>`;
+  $("calib").innerHTML=summary+`
+  <p>Active variant <b>${ACTIVE.id}</b> (predeclared ${ACTIVE.predeclared}) · shrinkage ${ACTIVE.shrinkage} · band ${ACTIVE.band}<br>
+  <span class="mut">Hypothesis: ${ACTIVE.hypothesis}. ${ACTIVE.noEstimate}. Scan count: ${ACTIVE.scanCount} combination tried. Window: ${ACTIVE.window}.</span></p>
+  <p>Kill criteria (set in advance): no verdict under 10 resolved picks, ideally 30; kill if Brier worse than Kalshi market on same picks, log loss worse than flat 50%, or calibration systematically off (&gt;10pp mean error). No mid-window tuning — changes start a new variant on future picks only.<br>${verdict}</p>
+  <table><tr><th>Trial log (append-only)</th><th>Predeclared</th><th>Shrinkage</th><th>Scan count</th><th>Status</th></tr>
+  ${VARIANTS.map(v=>`<tr><td><b>${v.id}</b></td><td>${v.predeclared}</td><td>${v.shrinkage}</td><td>${v.scanCount}</td><td>${v.status}</td></tr>`).join("")}</table>
+  <p class="mut">Paper-only. Forward paper picks are the locked holdout; Kalshi market is the benchmark. Models rarely beat efficient markets. Not betting advice.</p>`;
 }
 // Paper trades — browser-local only, never sent anywhere.
 const paper=()=>JSON.parse(localStorage.getItem("kalshi-paper")||"[]");
 function paperBuy(g,t){if(t.ask==null)return;const p=paper();
-  p.push({id:Date.now(),sport,game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:t.ask,model:model(t)?.p??null,at:new Date().toISOString(),closed:null});
+  p.push({id:Date.now(),sport,game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:t.ask,model:model(t)?.p??null,variant:ACTIVE.id,at:new Date().toISOString(),closed:null});
   localStorage.setItem("kalshi-paper",JSON.stringify(p));renderPaper()}
 function renderPaper(){
   const p=paper(); if(!p.length){$("paper").textContent="No paper trades yet. Use “Paper buy” in game detail.";return}
