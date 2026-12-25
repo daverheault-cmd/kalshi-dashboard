@@ -54,6 +54,8 @@ Estimate = DraftKings moneyline via ESPN, de-vigged. Signals are informational, 
 
 <h2>Paper trades <span class="tag">this browser only (localStorage)</span></h2>
 <div class="card" id="paper">No paper trades yet. Use “Paper buy” in game detail.</div>
+<h2>Auto picks — every NHL game <span class="tag">Hannah picks daily, paper-only</span></h2>
+<div class="card" id="autopicks">Loading auto-pick log…</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -65,7 +67,7 @@ const cents=v=>v==null?"—":Math.round(v*100)+"¢";
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#58a6ff","#f85149","#2ea043","#d29922","#bc8cff","#39c5cf"];
-let board=null,sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
+let board=null,autoPicks=[],sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
 // Match-prediction model (skill: match-prediction). No independent ratings
@@ -115,6 +117,7 @@ async function load(){
   try{
     const r=await fetch("/api/board"); if(!r.ok)throw new Error("HTTP "+r.status);
     board=await r.json();
+    try{const pr=await fetch("/picks.json"); if(pr.ok)autoPicks=(await pr.json()).picks||[]}catch{}
     const err=board.errors?.[sport];
     $("status").textContent=`${sport.toUpperCase()} · ${games().length} open games · updated ${fmtT(board.fetchedAt)}`+(err?` · error: ${err}`:"");
     if(!selected||!findGame(selected)) selected=games()[0]?.id||null;
@@ -124,7 +127,7 @@ async function load(){
 }
 function renderAll(){
   $("tab-nhl").className=sport==="nhl"?"on":""; $("tab-nfl").className=sport==="nfl"?"on":"";
-  renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper(); renderCalib();
+  renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper(); renderCalib(); renderAuto();
 }
 function renderSignals(){
   const rows=[];
@@ -249,9 +252,13 @@ function drawChart(){
     note.textContent=s}
 }
 function renderCalib(){
-  const p=paper().filter(x=>x.closed!=null&&x.model!=null);
+  const manual=paper().filter(x=>x.closed!=null&&x.model!=null)
+    .map(x=>({model:x.model,price:x.price,y:x.closed>=0.99?1:0}));
+  const auto=autoPicks.filter(x=>x.status==="resolved"&&x.modelProb!=null)
+    .map(x=>({model:x.modelProb,price:x.price,y:x.outcome==="win"?1:0}));
+  const p=[...auto,...manual];
   let brier=0,ll=0,mBrier=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
-  for(const x of p){const y=x.closed>=0.99?1:0; brier+=(x.model-y)**2;
+  for(const x of p){const y=x.y; brier+=(x.model-y)**2;
     ll+=-(y*Math.log(x.model)+(1-y)*Math.log(1-x.model));
     if(x.price!=null)mBrier+=(x.price-y)**2;
     const b=bins[Math.min(4,Math.floor(x.model*5))]; b.n++; b.pred+=x.model; b.act+=y}
@@ -268,8 +275,8 @@ function renderCalib(){
       :`<b class="pos">SURVIVES</b> — passes all kill criteria${n<30?" so far (provisional, under 30 picks)":""}`;
   }
   const summary=n<10
-    ?`<p class="mut">Insufficient resolved paper picks (${n}/10) — Brier score, log loss, and calibration curve appear once enough picks resolve.</p>`
-    :`<p>Resolved picks: <b>${n}</b> · Brier <b>${(brier/n).toFixed(3)}</b> vs market <b>${(mBrier/n).toFixed(3)}</b> (lower better) · Log loss <b>${(ll/n).toFixed(3)}</b> vs flat 50% 0.693 · Mean calibration error <b>${(calErr*100).toFixed(1)}pp</b></p>
+    ?`<p class="mut">Resolved: ${auto.length} auto picks + ${manual.length} manual. Insufficient resolved paper picks (${n}/10) — Brier score, log loss, and calibration curve appear once enough picks resolve.</p>`
+    :`<p>Resolved picks: <b>${n}</b> (${auto.length} auto + ${manual.length} manual) · Brier <b>${(brier/n).toFixed(3)}</b> vs market <b>${(mBrier/n).toFixed(3)}</b> (lower better) · Log loss <b>${(ll/n).toFixed(3)}</b> vs flat 50% 0.693 · Mean calibration error <b>${(calErr*100).toFixed(1)}pp</b></p>
   <table><tr><th>Predicted bin</th><th>n</th><th>Avg predicted</th><th>Actual frequency</th></tr>
   ${bins.map((b,i)=>`<tr><td>${i*20}–${i*20+20}%</td><td>${b.n}</td><td>${b.n?pct(b.pred/b.n):"—"}</td><td>${b.n?pct(b.act/b.n):"—"}</td></tr>`).join("")}</table>`;
   $("calib").innerHTML=summary+`
@@ -279,6 +286,14 @@ function renderCalib(){
   <table><tr><th>Trial log (append-only)</th><th>Predeclared</th><th>Shrinkage</th><th>Scan count</th><th>Status</th></tr>
   ${VARIANTS.map(v=>`<tr><td><b>${v.id}</b></td><td>${v.predeclared}</td><td>${v.shrinkage}</td><td>${v.scanCount}</td><td>${v.status}</td></tr>`).join("")}</table>
   <p class="mut">Paper-only. Forward paper picks are the locked holdout; Kalshi market is the benchmark. Models rarely beat efficient markets. Not betting advice.</p>`;
+}
+function renderAuto(){
+  if(!autoPicks.length){$("autopicks").innerHTML='<span class="mut">No auto picks logged yet. Hannah picks every NHL game daily (higher model probability; NO ESTIMATE games skipped, never invented).</span>';return}
+  const rows=[...autoPicks].slice(-20).reverse();
+  $("autopicks").innerHTML=`<p class="mut">${autoPicks.length} auto picks logged · ${autoPicks.filter(x=>x.status==="resolved").length} resolved · variant v1-shrink085 · paper-only</p>
+  <table><tr><th>Date (ET)</th><th>Game</th><th>Pick</th><th>Predicted</th><th>Price</th><th>Status</th></tr>
+  ${rows.map(x=>`<tr><td>${x.date}</td><td>${x.game}</td><td><b>${x.pick}</b></td><td>${pct(x.modelProb)} ±${Math.round(x.uncertainty*100)}%</td><td>${cents(x.price)}</td>
+  <td>${x.status==="resolved"?`<b class="${x.outcome==="win"?"pos":"neg"}">${x.outcome.toUpperCase()}</b> <span class="mut">${x.finalScore||""}</span>`:'<span class="mut">open</span>'}</td></tr>`).join("")}</table>`;
 }
 // Paper trades — browser-local only, never sent anywhere.
 const paper=()=>JSON.parse(localStorage.getItem("kalshi-paper")||"[]");

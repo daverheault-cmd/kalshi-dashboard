@@ -69,7 +69,7 @@ async function espnEvents(espnPath, dates) {
           }
         }
         const st = e.status || comp.status || {};
-        byPair.set(codes.join("|"), { espnId: e.id, start: e.date, teams, estimates,
+        byPair.set(codes.join("|")+"|"+dt, { espnId: e.id, start: e.date, teams, estimates,
           provider: odds?.provider?.displayName || null,
           live: { state: st.type?.state || null, detail: st.type?.shortDetail || st.type?.detail || null,
                   period: st.period ?? null, clock: st.displayClock || null, completed: !!st.type?.completed } });
@@ -110,7 +110,7 @@ async function buildSport(key) {
         bid: num(m.yes_bid_dollars), ask: num(m.yes_ask_dollars), last: num(m.last_price_dollars),
         volume: num(m.volume_fp) || 0, volume24h: num(m.volume_24h_fp) || 0 };
     });
-    const match = espn.get(teams.map((t) => t.code).sort().join("|")) || null;
+    const match = espn.get(teams.map((t) => t.code).sort().join("|") + "|" + tickerDate(eventTicker)) || null;
     for (const t of teams) {
       t.estimate = match?.estimates?.[t.code] ?? null;
       t.homeAway = match?.teams?.[t.code]?.homeAway || null;
