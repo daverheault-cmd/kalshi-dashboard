@@ -23,7 +23,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "FLA 4 \u00b7 TB 1"
+   "finalScore": "FLA 4 \u00b7 TB 1",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26DETNSH",
@@ -47,7 +50,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "NSH 3 \u00b7 DET 1"
+   "finalScore": "NSH 3 \u00b7 DET 1",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26NYIBOS",
@@ -71,7 +77,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "BOS 5 \u00b7 NYI 2"
+   "finalScore": "BOS 5 \u00b7 NYI 2",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26WPGMIN",
@@ -95,7 +104,10 @@
    "status": "resolved",
    "outcome": "loss",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "MIN 2 \u00b7 WPG 3"
+   "finalScore": "MIN 2 \u00b7 WPG 3",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26PITCAR",
@@ -119,7 +131,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "CAR 8 \u00b7 PIT 2"
+   "finalScore": "CAR 8 \u00b7 PIT 2",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26TORMTL",
@@ -143,7 +158,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "MTL 3 \u00b7 TOR 2"
+   "finalScore": "MTL 3 \u00b7 TOR 2",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26NJBUF",
@@ -167,7 +185,10 @@
    "status": "resolved",
    "outcome": "loss",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "BUF 5 \u00b7 NJ 1"
+   "finalScore": "BUF 5 \u00b7 NJ 1",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26CBJWSH",
@@ -191,7 +212,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "WSH 6 \u00b7 CBJ 4"
+   "finalScore": "WSH 6 \u00b7 CBJ 4",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26UTALA",
@@ -215,7 +239,10 @@
    "status": "resolved",
    "outcome": "loss",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "LA 4 \u00b7 UTA 0"
+   "finalScore": "LA 4 \u00b7 UTA 0",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26VGKSJ",
@@ -239,7 +266,10 @@
    "status": "resolved",
    "outcome": "loss",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "SJ 4 \u00b7 VGK 3"
+   "finalScore": "SJ 4 \u00b7 VGK 3",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC26VANCGY",
@@ -263,7 +293,10 @@
    "status": "resolved",
    "outcome": "win",
    "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
-   "finalScore": "CGY 2 \u00b7 VAN 1"
+   "finalScore": "CGY 2 \u00b7 VAN 1",
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27PHICHI",
@@ -287,7 +320,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27NYRSTL",
@@ -311,7 +347,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27EDMCBJ",
@@ -335,7 +374,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27DALMTL",
@@ -359,7 +401,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27BOSNJ",
@@ -383,7 +428,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27OTTNYI",
@@ -407,7 +455,10 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC27COLANA",
@@ -431,10 +482,13 @@
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
-   "finalScore": null
+   "finalScore": null,
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "latePublished": false
   }
  ],
- "updatedAt": "2026-12-27T16:03:39.432439+00:00",
+ "updatedAt": "2026-12-27T16:04:21.143028+00:00",
  "lastRunSkippedNoEstimate": [
   {
    "gameId": "KXNHLGAME-26DEC28VGKMIN",
@@ -543,6 +597,39 @@
    "game": "TOR @ ANA",
    "start": "2026-12-30T03:00Z",
    "reason": "NO ESTIMATE"
+  }
+ ],
+ "publications": [
+  {
+   "publishedAt": "2026-12-24T20:00:00-05:00",
+   "commitSha": "325f551c9075518b0b7e7051ecc6becb47c83220",
+   "gameIds": [
+    "KXNHLGAME-26DEC26TBFLA",
+    "KXNHLGAME-26DEC26DETNSH",
+    "KXNHLGAME-26DEC26NYIBOS",
+    "KXNHLGAME-26DEC26WPGMIN",
+    "KXNHLGAME-26DEC26PITCAR",
+    "KXNHLGAME-26DEC26TORMTL",
+    "KXNHLGAME-26DEC26NJBUF",
+    "KXNHLGAME-26DEC26CBJWSH",
+    "KXNHLGAME-26DEC26UTALA",
+    "KXNHLGAME-26DEC26VGKSJ",
+    "KXNHLGAME-26DEC26VANCGY"
+   ],
+   "note": "original publication; event recorded retroactively 2026-12-27, rows unchanged"
+  },
+  {
+   "publishedAt": "2026-12-27T16:04:21.143028+00:00",
+   "commitSha": "5c5f7ccc60c4c6d7eefe96ddf1856ff02261ce3f",
+   "gameIds": [
+    "KXNHLGAME-26DEC27PHICHI",
+    "KXNHLGAME-26DEC27NYRSTL",
+    "KXNHLGAME-26DEC27EDMCBJ",
+    "KXNHLGAME-26DEC27DALMTL",
+    "KXNHLGAME-26DEC27BOSNJ",
+    "KXNHLGAME-26DEC27OTTNYI",
+    "KXNHLGAME-26DEC27COLANA"
+   ]
   }
  ]
 }
