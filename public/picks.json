@@ -20,10 +20,10 @@
    "ask": 0.53,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "FLA 4 \u00b7 TB 1"
   },
   {
    "gameId": "KXNHLGAME-26DEC26DETNSH",
@@ -44,10 +44,10 @@
    "ask": 0.58,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "NSH 3 \u00b7 DET 1"
   },
   {
    "gameId": "KXNHLGAME-26DEC26NYIBOS",
@@ -68,10 +68,10 @@
    "ask": 0.55,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "BOS 5 \u00b7 NYI 2"
   },
   {
    "gameId": "KXNHLGAME-26DEC26WPGMIN",
@@ -92,10 +92,10 @@
    "ask": 0.66,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "loss",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "MIN 2 \u00b7 WPG 3"
   },
   {
    "gameId": "KXNHLGAME-26DEC26PITCAR",
@@ -116,10 +116,10 @@
    "ask": 0.76,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "CAR 8 \u00b7 PIT 2"
   },
   {
    "gameId": "KXNHLGAME-26DEC26TORMTL",
@@ -140,10 +140,10 @@
    "ask": 0.63,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "MTL 3 \u00b7 TOR 2"
   },
   {
    "gameId": "KXNHLGAME-26DEC26NJBUF",
@@ -164,10 +164,10 @@
    "ask": 0.57,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "loss",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "BUF 5 \u00b7 NJ 1"
   },
   {
    "gameId": "KXNHLGAME-26DEC26CBJWSH",
@@ -188,10 +188,10 @@
    "ask": 0.65,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "WSH 6 \u00b7 CBJ 4"
   },
   {
    "gameId": "KXNHLGAME-26DEC26UTALA",
@@ -212,10 +212,10 @@
    "ask": 0.52,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "loss",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "LA 4 \u00b7 UTA 0"
   },
   {
    "gameId": "KXNHLGAME-26DEC26VGKSJ",
@@ -236,10 +236,10 @@
    "ask": 0.61,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null
+   "status": "resolved",
+   "outcome": "loss",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "SJ 4 \u00b7 VGK 3"
   },
   {
    "gameId": "KXNHLGAME-26DEC26VANCGY",
@@ -260,12 +260,289 @@
    "ask": 0.62,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-25T01:35:56.762540+00:00",
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-27T16:03:39.432439+00:00",
+   "finalScore": "CGY 2 \u00b7 VAN 1"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27PHICHI",
+   "espnId": "401893005",
+   "date": "2026-12-27",
+   "start": "2026-12-27T20:00Z",
+   "game": "PHI @ CHI",
+   "teams": [
+    "PHI",
+    "CHI"
+   ],
+   "pick": "PHI",
+   "ticker": "KXNHLGAME-26DEC27PHICHI-PHI",
+   "modelProb": 0.5705,
+   "uncertainty": 0.0435,
+   "estimate": 0.583,
+   "price": 0.58,
+   "ask": 0.59,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27NYRSTL",
+   "espnId": "401893007",
+   "date": "2026-12-27",
+   "start": "2026-12-27T22:00Z",
+   "game": "NYR @ STL",
+   "teams": [
+    "NYR",
+    "STL"
+   ],
+   "pick": "STL",
+   "ticker": "KXNHLGAME-26DEC27NYRSTL-STL",
+   "modelProb": 0.5437,
+   "uncertainty": 0.0407,
+   "estimate": 0.5514,
+   "price": 0.545,
+   "ask": 0.55,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27EDMCBJ",
+   "espnId": "401893006",
+   "date": "2026-12-27",
+   "start": "2026-12-27T23:00Z",
+   "game": "EDM @ CBJ",
+   "teams": [
+    "EDM",
+    "CBJ"
+   ],
+   "pick": "EDM",
+   "ticker": "KXNHLGAME-26DEC27EDMCBJ-EDM",
+   "modelProb": 0.5794,
+   "uncertainty": 0.0483,
+   "estimate": 0.5934,
+   "price": 0.605,
+   "ask": 0.61,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27DALMTL",
+   "espnId": "401893008",
+   "date": "2026-12-27",
+   "start": "2026-12-28T00:00Z",
+   "game": "DAL @ MTL",
+   "teams": [
+    "DAL",
+    "MTL"
+   ],
+   "pick": "DAL",
+   "ticker": "KXNHLGAME-26DEC27DALMTL-DAL",
+   "modelProb": 0.5148,
+   "uncertainty": 0.0513,
+   "estimate": 0.5174,
+   "price": 0.535,
+   "ask": 0.54,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27BOSNJ",
+   "espnId": "401893009",
+   "date": "2026-12-27",
+   "start": "2026-12-28T00:00Z",
+   "game": "BOS @ NJ",
+   "teams": [
+    "BOS",
+    "NJ"
+   ],
+   "pick": "NJ",
+   "ticker": "KXNHLGAME-26DEC27BOSNJ-NJ",
+   "modelProb": 0.623,
+   "uncertainty": 0.0426,
+   "estimate": 0.6447,
+   "price": 0.64,
+   "ask": 0.65,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27OTTNYI",
+   "espnId": "401893010",
+   "date": "2026-12-27",
+   "start": "2026-12-28T00:00Z",
+   "game": "OTT @ NYI",
+   "teams": [
+    "OTT",
+    "NYI"
+   ],
+   "pick": "OTT",
+   "ticker": "KXNHLGAME-26DEC27OTTNYI-OTT",
+   "modelProb": 0.5794,
+   "uncertainty": 0.0467,
+   "estimate": 0.5934,
+   "price": 0.575,
+   "ask": 0.58,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC27COLANA",
+   "espnId": "401893011",
+   "date": "2026-12-27",
+   "start": "2026-12-28T01:00Z",
+   "game": "COL @ ANA",
+   "teams": [
+    "COL",
+    "ANA"
+   ],
+   "pick": "COL",
+   "ticker": "KXNHLGAME-26DEC27COLANA-COL",
+   "modelProb": 0.5794,
+   "uncertainty": 0.0483,
+   "estimate": 0.5934,
+   "price": 0.6,
+   "ask": 0.61,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-26T17:03:43.912976+00:00",
    "status": "open",
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null
   }
  ],
- "updatedAt": "2026-12-25T01:35:57.545286+00:00",
- "lastRunSkippedNoEstimate": []
+ "updatedAt": "2026-12-27T16:03:39.432439+00:00",
+ "lastRunSkippedNoEstimate": [
+  {
+   "gameId": "KXNHLGAME-26DEC28VGKMIN",
+   "game": "VGK @ MIN",
+   "start": "2026-12-28T19:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28TBCAR",
+   "game": "TB @ CAR",
+   "start": "2026-12-29T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28DETBUF",
+   "game": "DET @ BUF",
+   "start": "2026-12-29T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28EDMWSH",
+   "game": "EDM @ WSH",
+   "start": "2026-12-29T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28NSHFLA",
+   "game": "NSH @ FLA",
+   "start": "2026-12-29T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28SJWPG",
+   "game": "SJ @ WPG",
+   "start": "2026-12-29T01:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC28LAVAN",
+   "game": "LA @ VAN",
+   "start": "2026-12-29T02:30Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29CARPIT",
+   "game": "CAR @ PIT",
+   "start": "2026-12-30T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29DALOTT",
+   "game": "DAL @ OTT",
+   "start": "2026-12-30T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29DETNYR",
+   "game": "DET @ NYR",
+   "start": "2026-12-30T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29NSHTB",
+   "game": "NSH @ TB",
+   "start": "2026-12-30T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29CBJMTL",
+   "game": "CBJ @ MTL",
+   "start": "2026-12-30T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29SJCGY",
+   "game": "SJ @ CGY",
+   "start": "2026-12-30T01:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29VGKCHI",
+   "game": "VGK @ CHI",
+   "start": "2026-12-30T01:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29NJUTA",
+   "game": "NJ @ UTA",
+   "start": "2026-12-30T02:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29STLCOL",
+   "game": "STL @ COL",
+   "start": "2026-12-30T02:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29PHISEA",
+   "game": "PHI @ SEA",
+   "start": "2026-12-30T02:40Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-26DEC29TORANA",
+   "game": "TOR @ ANA",
+   "start": "2026-12-30T03:00Z",
+   "reason": "NO ESTIMATE"
+  }
+ ]
 }

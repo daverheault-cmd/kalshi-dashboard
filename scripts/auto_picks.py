@@ -34,7 +34,29 @@ def model(t):
     u = min(0.15, 0.04 + disagree * 0.5)
     return m, u
 
+def record_publication(sha):
+    """Append a publication event anchoring picks to a public commit.
+    pickedAt is self-reported; the public commit is the anchor (Finch ruling
+    2026-12-26). Existing pick rows are never rewritten except to fill
+    publishedAt/commitSha/latePublished once, when first published."""
+    log = json.loads(PICKS.read_text()); picks = log.setdefault("picks", [])
+    now = datetime.now(timezone.utc); newly = []
+    for pk in picks:
+        if pk.get("publishedAt"): continue
+        start = datetime.fromisoformat(pk["start"].replace("Z", "+00:00"))
+        pk["publishedAt"] = now.isoformat(); pk["commitSha"] = sha
+        pk["latePublished"] = now >= start
+        newly.append(pk["gameId"])
+    log.setdefault("publications", []).append(
+        {"publishedAt": now.isoformat(), "commitSha": sha, "gameIds": newly})
+    log["updatedAt"] = now.isoformat()
+    PICKS.write_text(json.dumps(log, indent=1) + "\n")
+    print(json.dumps({"recordedPublication": sha, "newlyPublished": len(newly)}))
+    return 0
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--record-publication":
+        return record_publication(sys.argv[2])
     log = json.loads(PICKS.read_text()) if PICKS.exists() else {"variant": VARIANT, "picks": []}
     picks = log.setdefault("picks", [])
     known = {p["gameId"] for p in picks}
@@ -59,7 +81,8 @@ def main():
                 "modelProb": round(m, 4), "uncertainty": round(u, 4),
                 "estimate": round(t["estimate"], 4), "price": price, "ask": t.get("ask"),
                 "variant": VARIANT, "pickedAt": now.isoformat(), "status": "open",
-                "outcome": None, "resolvedAt": None, "finalScore": None}
+                "outcome": None, "resolvedAt": None, "finalScore": None,
+                "publishedAt": None, "commitSha": None, "latePublished": None}
         picks.append(pick); added.append(pick)
     # Resolution: ESPN finals for open picks whose start has passed.
     resolved = []

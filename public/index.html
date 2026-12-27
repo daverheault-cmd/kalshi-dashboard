@@ -254,7 +254,7 @@ function drawChart(){
 function renderCalib(){
   const manual=paper().filter(x=>x.closed!=null&&x.model!=null)
     .map(x=>({model:x.model,price:x.price,y:x.closed>=0.99?1:0}));
-  const auto=autoPicks.filter(x=>x.status==="resolved"&&x.modelProb!=null)
+  const lateN=autoPicks.filter(x=>x.latePublished).length;const auto=autoPicks.filter(x=>x.status==="resolved"&&x.modelProb!=null&&!x.latePublished)
     .map(x=>({model:x.modelProb,price:x.price,y:x.outcome==="win"?1:0}));
   const p=[...auto,...manual];
   let brier=0,ll=0,mBrier=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
@@ -282,7 +282,7 @@ function renderCalib(){
   $("calib").innerHTML=summary+`
   <p>Active variant <b>${ACTIVE.id}</b> (predeclared ${ACTIVE.predeclared}) · shrinkage ${ACTIVE.shrinkage} · band ${ACTIVE.band}<br>
   <span class="mut">Hypothesis: ${ACTIVE.hypothesis}. ${ACTIVE.noEstimate}. Scan count: ${ACTIVE.scanCount} combination tried. Window: ${ACTIVE.window}.</span></p>
-  <p>Kill criteria (set in advance): no verdict under 10 resolved picks, ideally 30; kill if Brier worse than Kalshi market on same picks, log loss worse than flat 50%, or calibration systematically off (&gt;10pp mean error). No mid-window tuning — changes start a new variant on future picks only.<br>${verdict}</p>
+  <p>Kill criteria (set in advance): no verdict under 10 resolved picks, ideally 30; kill if Brier worse than Kalshi market on same picks, log loss worse than flat 50%, or calibration systematically off (&gt;10pp mean error). No mid-window tuning — changes start a new variant on future picks only. Picks first published after their game started are flagged late-published and excluded from the verdict${lateN?` (${lateN} so far)`:""}.<br>${verdict}</p>
   <table><tr><th>Trial log (append-only)</th><th>Predeclared</th><th>Shrinkage</th><th>Scan count</th><th>Status</th></tr>
   ${VARIANTS.map(v=>`<tr><td><b>${v.id}</b></td><td>${v.predeclared}</td><td>${v.shrinkage}</td><td>${v.scanCount}</td><td>${v.status}</td></tr>`).join("")}</table>
   <p class="mut">Paper-only. Forward paper picks are the locked holdout; Kalshi market is the benchmark. Models rarely beat efficient markets. Not betting advice.</p>`;
