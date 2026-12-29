@@ -1080,16 +1080,37 @@
    "publishedAt": null,
    "commitSha": null,
    "latePublished": null
-  }
- ],
- "updatedAt": "2026-12-29T17:03:25.182310+00:00",
- "lastRunSkippedNoEstimate": [
+  },
   {
    "gameId": "KXNHLGAME-26DEC29NSHTB",
-   "game": "NSH @ TB",
+   "espnId": "401893021",
+   "date": "2026-12-29",
    "start": "2026-12-30T00:00Z",
-   "reason": "NO ESTIMATE"
-  },
+   "game": "NSH @ TB",
+   "teams": [
+    "NSH",
+    "TB"
+   ],
+   "pick": "TB",
+   "ticker": "KXNHLGAME-26DEC29NSHTB-TB",
+   "modelProb": 0.5276,
+   "uncertainty": 0.0462,
+   "estimate": 0.5325,
+   "price": 0.515,
+   "ask": 0.52,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-29T19:03:22.070183+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
+  }
+ ],
+ "updatedAt": "2026-12-29T19:03:22.070183+00:00",
+ "lastRunSkippedNoEstimate": [
   {
    "gameId": "KXNHLGAME-26DEC31CARDET",
    "game": "CAR @ DET",
