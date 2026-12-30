@@ -315,10 +315,8 @@ function renderPicker(){
     const day=g.start?ETDAY.format(new Date(g.start)):"Date TBA";
     if(day!==lastDay){html+=`<div class="day">${day}</div>`;lastDay=day}
     html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
-      <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
-      ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}
-      <table>${g.teams.map((t,i)=>{const ig=inGame(g);return `<tr><td>${t.name}</td><td><b>${cents(price(t))}</b></td>
-      <td>${model(t)?"pred "+pct(model(t).p):"NO ESTIMATE"}</td><td>${ig?"in-game "+pct(ig.p[i]):""}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`}).join("")}</table></div>`;
+      <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code+" "+cents(price(t))).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
+      ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}</div>`;
   }
   $("picker").innerHTML=html;
   document.querySelectorAll(".game").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
