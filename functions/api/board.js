@@ -5,6 +5,9 @@ const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
 const SPORTS = {
   nhl: { series: "KXNHLGAME", espn: "hockey/nhl", codeMap: {} },
   nfl: { series: "KXNFLGAME", espn: "football/nfl", codeMap: { JAC: "JAX", WAS: "WSH" } },
+  // Kalshi -> ESPN codes, validated against the full open NBA slate Dec 29, 2026
+  nba: { series: "KXNBAGAME", espn: "basketball/nba", codeMap: { GSW: "GS", NOP: "NO", NYK: "NY", SAS: "SA", UTA: "UTAH", WAS: "WSH" } },
+  mlb: { series: "KXMLBGAME", espn: "baseball/mlb", codeMap: { AZ: "ARI", CWS: "CHW", KC: "KC", SD: "SD", SF: "SF", TB: "TB", WAS: "WSH" } },
 };
 const MONTHS = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
 
