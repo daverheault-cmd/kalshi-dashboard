@@ -22,6 +22,7 @@ select{background:var(--surface2);color:var(--text);border:none;border-radius:99
 .game{cursor:pointer}.game.sel{border-color:var(--acc);outline:1px solid var(--acc)}
 .sig-row{cursor:pointer}.sig-row.sel td{background:rgba(125,211,252,.15)}
 table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left;white-space:normal}
+tr.dategroup td{text-align:left;white-space:nowrap;font-weight:800;color:var(--mut);background:var(--surface2);padding-top:10px}
 .pos{color:var(--good)}.neg{color:var(--bad)}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut)}
 a{color:var(--acc);text-decoration:none}
 .chart-wrap{width:100%}
@@ -877,10 +878,17 @@ function renderTrades(){
   const flow=large.reduce((a,t)=>a+(t.taker==="yes"?t.dollars:-t.dollars),0);
   const flowTot=large.reduce((a,t)=>a+t.dollars,0)||1, lean=flow/flowTot;
   const rows=[...large].sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,15);
-  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+)${tradeMin?` and ≥ your $${tradeMin} minimum`:""} · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades. Times ET.</p>
+  const timeOnly=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
+  const dayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
+  let lastDay=null;
+  const body=rows.map(t=>{const d=t.t?new Date(t.t):null,key=d?dayKey.format(d):"";
+    const head=d&&key!==lastDay?`<tr class="dategroup"><td colspan="8">${ETDAY.format(d)}</td></tr>`:"";
+    if(d)lastDay=key;
+    return head+`<tr><td style="white-space:nowrap">${d?timeOnly.format(d):"—"}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${cents(t.no??(t.yes!=null?1-t.yes:null))}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td><td class="mut">${t.id?String(t.id).slice(0,8):"—"}</td></tr>`}).join("");
+  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+)${tradeMin?` and ≥ your $${tradeMin} minimum`:""} · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades.</p>
   <label class="mut">Min $ <input id="trademin" type="number" min="0" step="10" value="${tradeMin}"></label>
-  <table><tr><th>Time (ET)</th><th>Team Yes</th><th>Yes price</th><th>No price</th><th>Contracts</th><th>$ size</th><th>Taker side</th><th>Trade ID</th></tr>
-  ${rows.map(t=>`<tr><td>${fmtT(t.t)}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${cents(t.no??(t.yes!=null?1-t.yes:null))}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td><td class="mut">${t.id?String(t.id).slice(0,8):"—"}</td></tr>`).join("")}</table>`;
+  <table><tr><th style="white-space:nowrap">Time (ET)</th><th>Team Yes</th><th>Yes price</th><th>No price</th><th>Contracts</th><th>$ size</th><th>Taker side</th><th>Trade ID</th></tr>
+  ${body}</table>`;
   if($("trademin"))$("trademin").onchange=ev=>{tradeMin=Math.max(0,parseFloat(ev.target.value)||0);saveSettings();renderTrades()};
 }
 load(); setInterval(()=>{if(!document.hidden)loadBook()},5000);
