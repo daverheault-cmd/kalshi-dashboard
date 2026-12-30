@@ -1131,9 +1131,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31PITOTT",
@@ -1158,9 +1158,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31MTLTB",
@@ -1185,9 +1185,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31WSHCBJ",
@@ -1212,9 +1212,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31STLVGK",
@@ -1239,9 +1239,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31COLUTA",
@@ -1266,9 +1266,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31WPGCGY",
@@ -1293,9 +1293,9 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   },
   {
    "gameId": "KXNHLGAME-26DEC31NYRDAL",
@@ -1320,12 +1320,12 @@
    "outcome": null,
    "resolvedAt": null,
    "finalScore": null,
-   "publishedAt": null,
-   "commitSha": null,
-   "latePublished": null
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "latePublished": false
   }
  ],
- "updatedAt": "2026-12-30T17:03:27.378195+00:00",
+ "updatedAt": "2026-12-30T17:11:04.451371+00:00",
  "lastRunSkippedNoEstimate": [
   {
    "gameId": "KXNHLGAME-27JAN01FLANSH",
@@ -1423,6 +1423,20 @@
    "publishedAt": "2026-12-29T19:05:27.319182+00:00",
    "commitSha": "1b997284196e28c041fbeaa284812a42aaf21283",
    "gameIds": []
+  },
+  {
+   "publishedAt": "2026-12-30T17:11:04.451371+00:00",
+   "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
+   "gameIds": [
+    "KXNHLGAME-26DEC31CARDET",
+    "KXNHLGAME-26DEC31PITOTT",
+    "KXNHLGAME-26DEC31MTLTB",
+    "KXNHLGAME-26DEC31WSHCBJ",
+    "KXNHLGAME-26DEC31STLVGK",
+    "KXNHLGAME-26DEC31COLUTA",
+    "KXNHLGAME-26DEC31WPGCGY",
+    "KXNHLGAME-26DEC31NYRDAL"
+   ]
   }
  ]
 }
