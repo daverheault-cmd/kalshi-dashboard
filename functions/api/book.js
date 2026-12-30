@@ -1,10 +1,10 @@
 // GET /api/book?a=TICKER&b=TICKER — order-book depth + recent trades, server-side.
-// Public Kalshi endpoints only, no auth. Edge-cached ~8s so 5s client polls
+// Public Kalshi endpoints only, no auth. Edge-cached ~4s so 5s client polls
 // for the selected game are shared across viewers.
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 async function getJSON(url) {
   const r = await fetch(url, { headers: { "User-Agent": "kalshi-dashboard/1.0", Accept: "application/json" },
-    cf: { cacheTtl: 8, cacheEverything: true } });
+    cf: { cacheTtl: 4, cacheEverything: true } });
   if (r.status === 429) { const e = new Error("rate-limited"); e.status = 429; throw e; }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
@@ -40,5 +40,5 @@ export async function onRequestGet({ request }) {
     catch (e) { out.errors[k] = String(e.message || e); if (e.status === 429) rateLimited = true; }
   }));
   return Response.json(out, { status: rateLimited && !out.a && !out.b ? 429 : 200,
-    headers: { "Cache-Control": "public, max-age=5" } });
+    headers: { "Cache-Control": "public, max-age=0, s-maxage=4, stale-while-revalidate=10" } });
 }

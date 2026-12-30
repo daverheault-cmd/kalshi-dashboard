@@ -44,8 +44,13 @@ npx wrangler pages dev public   # serves UI + Functions locally
 ```
 
 ## Notes / limits
-- Free tier: Pages Functions free plan allows 100k requests/day; responses are
-  edge-cached briefly (board 20s, history 30s) and the page polls every 60s.
+- Free tier: Pages Functions free plan allows 100k requests/day. The page
+  polls the active sport's board + selected game's book every 5s (countdown
+  bar matches); board/book responses carry a 4s shared edge cache and
+  upstream Kalshi/ESPN fetches are edge-cached ~4s (future ESPN slates and
+  headlines much longer), so concurrent viewers share rebuilds. Errors/429
+  back off 15/30/60s with last-good data shown; hidden tabs don't poll.
+  Headlines/picks/calibration/history refresh on slower cycles.
 - Estimates appear only when DraftKings lines are posted on ESPN (usually
   closer to game day for NHL; NFL lines post earlier). No estimate = no signal
   row, shown plainly as "no estimate yet".

@@ -146,7 +146,7 @@ const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="6H",hist=null,threshold=0.03;
-let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,cycleMs=60000,pausedRemaining=null,notified=new Map();
+let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+5000,cycleMs=5000,picksAt=0,slowAt=0,histKey="",histAt=0,newsSig="",bookNextAt=0,pausedRemaining=null,notified=new Map();
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
 // Match-prediction model (skill: match-prediction). No independent ratings
@@ -275,7 +275,7 @@ function syncDateNav(){
 // Shared by games-list entries and signal rows: select the game, refresh
 // both sections' selected highlights, redraw detail/chart, scroll to it.
 function selectGame(id){
-  closeDrawer(); selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(); loadBook();
+  closeDrawer(); selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(true); loadBook(true);
   $("detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -283,21 +283,43 @@ async function load(){
   if(boardFlight||paused)return; boardFlight=true;
   
   try{
-    const r=await fetch("/api/board"); if(!r.ok)throw new Error("HTTP "+r.status);
-    board=await r.json(); boardAt=Date.now();
-    try{const pr=await fetch("/picks.json"); if(pr.ok)autoPicks=(await pr.json()).picks||[]}catch{}
+    const r=await fetch("/api/board?sport="+sport);
+    if(r.status===429)throw new Error("rate-limited (429)");
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const fresh=await r.json();
+    // Merge: poll rebuilds only the active sport; keep other sports' last
+    // board so paper-trade prices for them don't vanish between tab visits.
+    board=board?{...fresh,sports:{...board.sports,...fresh.sports}}:fresh;
+    boardAt=Date.now();
+    // Picks/calibration change daily — fetch at most every 5 minutes.
+    if(Date.now()-picksAt>300000){picksAt=Date.now();
+      try{const pr=await fetch("/picks.json"); if(pr.ok)autoPicks=(await pr.json()).picks||[]}catch{}}
     const err=board.errors?.[sport];
     $("status").textContent=`${sport.toUpperCase()} · ${games().length} open games`+(err?` · error: ${err}`:"");
     if(!selected||!findGame(selected)) selected=games()[0]?.id||null;
     renderAll();
-    boardBackoff=0;cycleMs=60000;nextRefresh=Date.now()+cycleMs; if(selected){loadHistory();loadBook()}
+    boardBackoff=0;cycleMs=5000;nextRefresh=Date.now()+cycleMs; if(selected){loadHistory();loadBook()}
   }catch(e){boardBackoff=Math.min(60,boardBackoff?boardBackoff*2:15);cycleMs=boardBackoff*1000;nextRefresh=Date.now()+cycleMs;
     $("status").textContent="Couldn't load data: "+e.message+" — showing last-good data, retry in "+boardBackoff+"s (backoff 15/30/60)."}
   boardFlight=false;
 }
 function renderAll(){
   for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).className=sport===k?"on":"";
-  syncDateNav(); renderSignals(); renderPicker(); renderNews(); renderDetail(); renderPaper(); renderCalib(); renderAuto(); syncDateNav();
+  // 5s board render must not steal focus mid-typing (stake/threshold) or
+  // reset the drawer scroll — capture and restore around the rebuild.
+  const ae=document.activeElement, fid=ae&&["stake","thr"].includes(ae.id)?ae.id:null;
+  const fval=fid?ae.value:null, fsel=fid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+  const dScroll=$("picker")?.scrollTop||0;
+  syncDateNav(); renderSignals(); renderPicker(); renderDetail(); renderPaper();
+  // Headlines/picks/calibration are slow-moving: re-render at most every
+  // 60s, or immediately when the sport/headline set actually changes.
+  const sig=sport+"|"+(board?.sports?.[sport]?.headlines||[]).map(a=>a.url).join(",");
+  if(sig!==newsSig){newsSig=sig;renderNews()}
+  if(Date.now()-slowAt>60000){slowAt=Date.now();renderCalib();renderAuto()}
+  syncDateNav();
+  if($("picker"))$("picker").scrollTop=dScroll;
+  if(fid&&$(fid)){const el=$(fid);el.value=fval;el.focus();
+    if(fsel)try{el.setSelectionRange(fsel[0],fsel[1])}catch{}}
 }
 function renderSignals(){
   const rows=[];
@@ -420,7 +442,7 @@ function renderDetail(){
    <div class="row"><button data-zoom="near">Near (mid ±15¢)</button><button data-zoom="full">Full</button><button data-zoom="in">Zoom in</button><button data-zoom="out">Zoom out</button><span class="mut" id="book-note">Loading book… (refreshes every 5s for selected game)</span></div>
    <div class="chart-wrap"><canvas id="depth" width="860" height="260" style="height:260px;touch-action:pan-y;cursor:crosshair"></canvas></div>
    <h3 style="margin:16px 0 4px">Large trades <span class="tag">top ~10% by $</span></h3><div id="bookstats"></div><div id="trades"><span class="mut">Loading trades…</span></div>`;
-  document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{range=b.dataset.range;renderDetail();loadHistory()});
+  document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{range=b.dataset.range;renderDetail();loadHistory(true)});
   document.querySelectorAll("[data-paper]").forEach(b=>b.onclick=()=>paperBuy(g,g.teams[+b.dataset.paper],"buy"));
   document.querySelectorAll("[data-sell]").forEach(b=>b.onclick=()=>paperBuy(g,g.teams[+b.dataset.sell],"sell"));
   document.querySelectorAll("[data-persp]").forEach(b=>b.onclick=()=>{persp=+b.dataset.persp;depthCenter=null;depthHover=null;renderDetail()});
@@ -490,8 +512,11 @@ function renderDetail(){
   }
   drawChart(); drawDepth(); renderTrades();
 }
-async function loadHistory(){
+async function loadHistory(force){
   const g=findGame(selected); if(!g)return;
+  const key=g.id+"|"+range;
+  if(!force&&key===histKey&&Date.now()-histAt<60000)return; // chart history: 60s, not 5s
+  histKey=key; histAt=Date.now();
   const q=new URLSearchParams({series:g.series,a:g.teams[0].ticker,b:g.teams[1].ticker,range,sport,espnId:g.espnId||""});
   try{const r=await fetch("/api/history?"+q); hist=await r.json()}catch{hist=null}
   drawChart();
@@ -656,22 +681,22 @@ let touchX=null,touchY=null;
 document.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;touchY=e.touches[0].clientY},{passive:true});
 document.addEventListener("touchend",e=>{if(touchX==null)return;const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;
  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx>0&&touchX<28)openDrawer();else if(dx<0&&$("drawer").classList.contains("open"))closeDrawer()} touchX=null},{passive:true});
-for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).onclick=()=>{sport=k;selected=null;dateKey=null;book=null;load()};
+for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).onclick=()=>{sport=k;selected=null;dateKey=null;book=null;bookNextAt=0;histKey="";load()};
 $("gamepick").onchange=ev=>selectGame(ev.target.value);
 function stepDate(dir){const dates=slateDates(),i=dates.indexOf(dateKey),n=dates[i+dir];if(!n)return;
   dateKey=n;const first=games().find(g=>gameDateKey(g)===n);if(first)selectGame(first.id);else renderAll()}
 $("dateprev").onclick=()=>stepDate(-1); $("datenext").onclick=()=>stepDate(1);
-$("refresh").onclick=()=>{paused=false;pausedRemaining=null;$("pause").textContent="⏸ Pause";cycleMs=60000;nextRefresh=Date.now()+cycleMs;load();loadBook()};
+$("refresh").onclick=()=>{paused=false;pausedRemaining=null;$("pause").textContent="⏸ Pause";boardBackoff=0;bookBackoff=0;bookNextAt=0;cycleMs=5000;nextRefresh=Date.now()+cycleMs;load();loadBook(true)};
 $("pause").onclick=()=>{if(!paused){paused=true;pausedRemaining=Math.max(0,nextRefresh-Date.now())}else{paused=false;nextRefresh=Date.now()+(pausedRemaining??cycleMs);pausedRemaining=null}$("pause").textContent=paused?"▶ Resume":"⏸ Pause"};
 let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{drawChart();drawDepth()},150)});
-async function loadBook(){
-  const g=findGame(selected); if(!g||bookFlight||paused)return; bookFlight=true;
+async function loadBook(force){
+  const g=findGame(selected); if(!g||bookFlight||paused||(!force&&Date.now()<bookNextAt))return; bookFlight=true;
   try{const r=await fetch("/api/book?"+new URLSearchParams({a:g.teams[0].ticker,b:g.teams[1].ticker}));
     if(r.status===429)throw new Error("rate-limited — backing off");
     if(!r.ok)throw new Error("HTTP "+r.status);
     book=await r.json(); bookAt=Date.now(); bookErr=Object.values(book.errors||{}).join("; ");
-    bookBackoff=0;
-  }catch(e){bookBackoff=Math.min(60,bookBackoff?bookBackoff*2:15);bookErr=e.message+" — last-good shown, retry backoff "+bookBackoff+"s"}
+    bookBackoff=0;bookNextAt=Date.now()+5000;
+  }catch(e){bookBackoff=Math.min(60,bookBackoff?bookBackoff*2:15);bookNextAt=Date.now()+bookBackoff*1000;bookErr=e.message+" — last-good shown, retry backoff "+bookBackoff+"s"}
   bookFlight=false; drawDepth(); renderTrades();
 }
 function bookSide(){return persp===0?book?.a:book?.b}
@@ -749,9 +774,11 @@ function renderTrades(){
   <table><tr><th>Time (ET)</th><th>Team Yes</th><th>Price</th><th>Contracts</th><th>$ size</th><th>Taker</th></tr>
   ${rows.map(t=>`<tr><td>${fmtT(t.t)}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td></tr>`).join("")}</table>`;
 }
-load(); setInterval(loadBook,5000);
+load(); setInterval(()=>{if(!document.hidden)loadBook()},5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused){
+  boardBackoff=0;cycleMs=5000;nextRefresh=Date.now()+cycleMs;load();loadBook()}});
 setInterval(()=>{const now=Date.now();
-  if(!paused&&now>=nextRefresh&&!boardFlight){nextRefresh=now+cycleMs;load()}
+  if(!document.hidden&&!paused&&now>=nextRefresh&&!boardFlight){nextRefresh=now+cycleMs;load()}
   const remainMs=paused?(pausedRemaining??0):Math.max(0,nextRefresh-now);
   const s=Math.ceil(remainMs/1000);
   const ago=boardAt?Math.max(0,Math.round((now-boardAt)/1000)):null;

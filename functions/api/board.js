@@ -11,13 +11,25 @@ const SPORTS = {
 };
 const MONTHS = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
 
-async function getJSON(url, ttl = 45) {
+async function getJSON(url, ttl = 4) {
   const r = await fetch(url, {
     headers: { "User-Agent": "kalshi-dashboard/1.0", Accept: "application/json" },
     cf: { cacheTtl: ttl, cacheEverything: true },
   });
-  if (!r.ok) throw new Error(`HTTP ${r.status} from ${new URL(url).hostname}`);
+  if (!r.ok) { const e = new Error(`HTTP ${r.status} from ${new URL(url).hostname}`);
+    e.status = r.status; throw e; }
   return r.json();
+}
+// ESPN cache tier by slate date (ET): live window (yesterday+today, games
+// cross midnight) refreshes with the 5s board; tomorrow's estimates move
+// slowly; farther-out slates only need start times/estimates occasionally.
+// This keeps a 5s poll from refetching every future scoreboard.
+function espnTtl(dateKey) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replaceAll("-", "");
+  const days = (Date.parse(dateKey.slice(0,4)+"-"+dateKey.slice(4,6)+"-"+dateKey.slice(6))
+              - Date.parse(today.slice(0,4)+"-"+today.slice(4,6)+"-"+today.slice(6))) / 86400000;
+  return days <= 0 ? 4 : days === 1 ? 120 : 1800;
 }
 const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 
@@ -25,7 +37,7 @@ async function kalshiMarkets(series) {
   const out = []; let cursor = "";
   for (let i = 0; i < 5; i++) {
     const u = `${KALSHI}/markets?series_ticker=${series}&status=open&limit=1000` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
-    const d = await getJSON(u, 30);
+    const d = await getJSON(u, 4);
     out.push(...(d.markets || []));
     cursor = d.cursor || "";
     if (!cursor || !(d.markets || []).length) break;
@@ -50,7 +62,7 @@ async function espnEvents(espnPath, dates) {
   const byPair = new Map();
   await Promise.all(dates.map(async (dt) => {
     try {
-      const d = await getJSON(`${ESPN}/${espnPath}/scoreboard?dates=${dt}`, 30);
+      const d = await getJSON(`${ESPN}/${espnPath}/scoreboard?dates=${dt}`, espnTtl(dt));
       for (const e of d.events || []) {
         const comp = e.competitions?.[0]; if (!comp) continue;
         const teams = {};
@@ -77,7 +89,7 @@ async function espnEvents(espnPath, dates) {
           live: { state: st.type?.state || null, detail: st.type?.shortDetail || st.type?.detail || null,
                   period: st.period ?? null, clock: st.displayClock || null, completed: !!st.type?.completed } });
       }
-    } catch { /* one slate date failing shouldn't zero the board */ }
+    } catch (e) { if (e.status === 429) throw e; /* one slate date failing shouldn't zero the board */ }
   }));
   return byPair;
 }
@@ -177,11 +189,24 @@ async function buildSport(key) {
   return { games: deduped, headlines: news };
 }
 
-export async function onRequestGet() {
+export async function onRequestGet({ request }) {
+  // Client polls ?sport=<active> every 5s so a poll rebuilds one sport, not
+  // four. No param = all sports (daily auto-picks script relies on that).
+  const want = new URL(request.url).searchParams.get("sport");
+  const keys = want && SPORTS[want] ? [want] : Object.keys(SPORTS);
   const out = { fetchedAt: new Date().toISOString(), sports: {}, errors: {} };
-  await Promise.all(Object.keys(SPORTS).map(async (key) => {
+  let rateLimited = false;
+  await Promise.all(keys.map(async (key) => {
     try { out.sports[key] = await buildSport(key); }
-    catch (e) { out.sports[key] = { games: [], headlines: [] }; out.errors[key] = String(e.message || e); }
+    catch (e) { out.sports[key] = { games: [], headlines: [] };
+      out.errors[key] = String(e.message || e); if (e.status === 429) rateLimited = true; }
   }));
-  return Response.json(out, { headers: { "Cache-Control": "public, max-age=20" } });
+  // 429 -> tell the client to back off (15/30/60) and keep last-good data,
+  // rather than returning an empty board it would render. Never cache errors.
+  if (rateLimited) return Response.json(out, { status: 429,
+    headers: { "Cache-Control": "no-store", "Retry-After": "15" } });
+  // Short shared edge cache: concurrent viewers share one rebuild per ~4s
+  // window instead of each 5s poll invoking the Function + upstreams.
+  return Response.json(out, { headers: {
+    "Cache-Control": "public, max-age=0, s-maxage=4, stale-while-revalidate=10" } });
 }
