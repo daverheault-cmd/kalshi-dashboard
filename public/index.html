@@ -78,8 +78,22 @@ th{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em;text-tr
  #paper th:nth-child(2),#paper td:nth-child(2){display:none}
  .bigscore{font-size:3.4rem}.bigpct{font-size:1.9rem}
 }
-</style></head><body><div class="wrap">
+
+#drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#drawer-backdrop.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(86vw,380px);background:var(--surface);z-index:41;transform:translateX(-105%);transition:transform .28s ease;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));box-shadow:8px 0 30px rgba(0,0,0,.45)}
+#drawer.open{transform:none}
+#drawer .dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#drawer .dhead b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
+#drawer .game{background:var(--surface2);margin:0 0 8px;padding:12px;min-height:44px}
+#drawer .game.sel{outline:2px solid var(--ice)}
+#drawer .day{margin:12px 2px 6px}
+#hamburger{min-width:48px;font-size:20px;padding:0 12px}
+body.drawer-open{overflow:hidden}
+</style></head><body><div id="drawer-backdrop"></div><aside id="drawer" aria-label="Games list"><div class="dhead"><b id="drawer-title">Games</b><button id="drawer-close" aria-label="Close games list">✕</button></div><div class="mut" id="drawer-sub"></div><div id="picker"></div></aside>
+<div class="wrap">
 <div class="topbar">
+  <button id="hamburger" aria-label="Open games list" aria-haspopup="true">☰</button>
   <span class="live-badge off" id="livebadge">● LIVE</span>
   <span class="segmented"><button id="tab-nhl">NHL</button><button id="tab-nfl">NFL</button><button id="tab-nba">NBA</button><button id="tab-mlb">MLB</button></span>
   <select id="gamepick" aria-label="Pick a game"></select>
@@ -91,9 +105,6 @@ th{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em;text-tr
 <p class="mut" id="status" style="margin:2px"></p><div id="alerts"></div>
 <div class="datenav"><button id="dateprev" aria-label="Previous date">‹</button><b id="datelabel">Today</b><button id="datenext" aria-label="Next date">›</button></div>
 <div class="card" id="detail">Pick a game below.</div>
-
-<h2 id="picker-title">Games</h2>
-<div id="picker"></div>
 
 <h2>Signals — ranked by edge (estimate − ask − est. fee)</h2>
 <div class="card" id="signals">—</div>
@@ -250,7 +261,7 @@ function syncDateNav(){
 // Shared by games-list entries and signal rows: select the game, refresh
 // both sections' selected highlights, redraw detail/chart, scroll to it.
 function selectGame(id){
-  selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(); loadBook();
+  closeDrawer(); selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(); loadBook();
   $("detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -296,7 +307,7 @@ function renderSignals(){
   document.querySelectorAll(".sig-row").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
 }
 function renderPicker(){
-  $("picker-title").textContent=`${sport.toUpperCase()} games (${games().length} open)`;
+  $("drawer-title").textContent=`${sport.toUpperCase()} games`; $("drawer-sub").textContent=`${dateLabel(dateKey)} · ${games().filter(g=>gameDateKey(g)===dateKey).length||games().length} games · tap to open`;
   if(!games().length){$("picker").innerHTML=sport==="mlb"?'<div class="card"><b>MLB is off-season.</b> No open Kalshi game markets or ESPN odds right now — this tab will populate automatically when the season approaches (spring 2027).</div>':'<div class="card">No open game markets right now — check back closer to the next slate.</div>';return}
   let html="",lastDay="";
   const dayGames=games().filter(g=>gameDateKey(g)===dateKey);
@@ -603,6 +614,14 @@ function renderPaper(){
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const p2=paper(),x=p2[+b.dataset.close];
     const now=x.side==="sell"?cur[x.ticker]?.ask:cur[x.ticker]?.bid; if(now!=null){x.closed=now;localStorage.setItem("kalshi-paper",JSON.stringify(p2));renderPaper()}});
 }
+function openDrawer(){renderPicker();$("drawer").classList.add("open");$("drawer-backdrop").classList.add("open");document.body.classList.add("drawer-open");const sel=document.querySelector("#drawer .game.sel");if(sel)sel.scrollIntoView({block:"center"})}
+function closeDrawer(){$("drawer")?.classList.remove("open");$("drawer-backdrop")?.classList.remove("open");document.body.classList.remove("drawer-open")}
+$("hamburger").onclick=openDrawer; $("drawer-close").onclick=closeDrawer; $("drawer-backdrop").onclick=closeDrawer;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});
+let touchX=null,touchY=null;
+document.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;touchY=e.touches[0].clientY},{passive:true});
+document.addEventListener("touchend",e=>{if(touchX==null)return;const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;
+ if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx>0&&touchX<28)openDrawer();else if(dx<0&&$("drawer").classList.contains("open"))closeDrawer()} touchX=null},{passive:true});
 for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).onclick=()=>{sport=k;selected=null;dateKey=null;book=null;load()};
 $("gamepick").onchange=ev=>selectGame(ev.target.value);
 function stepDate(dir){const dates=slateDates(),i=dates.indexOf(dateKey),n=dates[i+dir];if(!n)return;
