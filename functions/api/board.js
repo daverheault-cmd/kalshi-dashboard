@@ -153,6 +153,26 @@ async function buildSport(key) {
   }
   const deduped = [...new Set(byKey.values())];
   for (const g of deduped) delete g._date;
+  // Pregame prior for live NHL/NBA games (Phase 3 in-game model): last
+  // Kalshi candle at/before start for the away team. Current mid already
+  // includes the score, so it must never be the prior (double-counts).
+  await Promise.all(deduped.map(async (g) => {
+    g.pregamePrior = null;
+    if (g.live?.state !== "in" || !g.start || !["nhl", "nba"].includes(key)) return;
+    try {
+      const startTs = Math.floor(new Date(g.start).getTime() / 1000);
+      const u = `${KALSHI}/series/${cfg.series}/markets/${encodeURIComponent(g.teams[0].ticker)}/candlesticks?start_ts=${startTs - 7200}&end_ts=${startTs + 60}&period_interval=1`;
+      const d = await getJSON(u, 300);
+      for (const c of d.candlesticks || []) {
+        if (c.end_period_ts > startTs + 60) continue;
+        const mid = (c.yes_bid?.close_dollars != null && c.yes_ask?.close_dollars != null)
+          ? (parseFloat(c.yes_bid.close_dollars) + parseFloat(c.yes_ask.close_dollars)) / 2 : null;
+        const p = parseFloat(c.price?.close_dollars ?? c.price?.previous_dollars ?? NaN);
+        const v = Number.isFinite(p) && p > 0 ? p : mid;
+        if (v != null && Number.isFinite(v)) g.pregamePrior = v; // last one wins
+      }
+    } catch { /* prior falls back to neutral 50%, labelled in UI */ }
+  }));
   deduped.sort((a, b) => String(a.start || "9999").localeCompare(String(b.start || "9999")));
   return { games: deduped, headlines: news };
 }

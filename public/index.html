@@ -99,6 +99,66 @@ function model(t){
   const u=Math.min(0.15,0.04+disagree*0.5);
   return {p:m,lo:Math.max(0.01,m-u),hi:Math.min(0.99,m+u),u};
 }
+// IN-GAME MODEL START — Phase 3, Finchi formulas. Illustrative only:
+// not calibrated, never feeds auto-picks or the calibration log.
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+function clockSec(c){if(!c)return null;const s=String(c);
+  if(!s.includes(":")){const v=parseFloat(s);return isFinite(v)?v:null} // ESPN "57.0" under a minute
+  const p=s.split(":").map(Number);
+  return p.length===2&&p.every(isFinite)?p[0]*60+p[1]:null}
+function poisPmf(k,l){let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*l**k/f}
+// Returns {p:[pAway,pHome],prior,priorSource,note} or null when not live.
+function inGame(g){
+  if(!g.live||g.live.state!=="in")return null;
+  const s=g.teams.map(t=>parseFloat(t.score));
+  if(s.some(v=>!isFinite(v)))return null;
+  const period=g.live.period,clk=clockSec(g.live.clock);
+  if(period==null||clk==null)return null;
+  // Prior: pregame de-vigged estimate, else last pregame Kalshi candle
+  // (board.pregamePrior), else neutral 50%. Never the current live mid —
+  // it already includes the score and would double-count the margin.
+  let prior=g.teams[0].estimate,priorSource="pregame de-vigged estimate";
+  if(prior==null&&g.pregamePrior!=null){prior=g.pregamePrior;priorSource="last pregame Kalshi candle"}
+  if(prior==null){prior=0.5;priorSource="neutral 50% (no pregame price found)"}
+  prior=clamp(prior,0.03,0.97);
+  const margin=s[0]-s[1];
+  if(g.sport==="nba"){
+    // Finchi: logit(prior) + margin*0.09/sqrt(frac+0.015), frac = fraction
+    // of regulation remaining (12-min quarters; OT counts its clock only).
+    const rem=period<=4?(4-period)*720+clk:clk, frac=clamp(rem/2880,0,1);
+    const logit=Math.log(prior/(1-prior))+margin*0.09/Math.sqrt(frac+0.015);
+    const p=clamp(1/(1+Math.exp(-logit)),0.005,0.995);
+    return {p:[p,1-p],prior,priorSource,
+      note:`NBA logistic: logit(prior)+margin×0.09/√(frac+0.015) · margin ${margin>0?"+":""}${margin}, ${(frac*100).toFixed(0)}% of regulation left`};
+  }
+  if(g.sport==="nhl"){
+    // Finchi: Poisson remaining goals, regulation/OT/SO, empty-net late,
+    // anchored to prior. Team rates split ~6 goals/60min by sqrt(prior odds)
+    // so a 0-0 start reproduces the prior; ties go to OT/SO, split closer
+    // to a coin flip than the prior.
+    if(period>=5){const p=clamp(0.5+(prior-0.5)*0.4,0.35,0.65);
+      return {p:[p,1-p],prior,priorSource,note:"NHL shootout: prior shrunk toward 50%"};}
+    const ot=period===4;
+    const rem=ot?clk:(3-period)*1200+clk;
+    let total=ot?1.2*rem/300:6.0*rem/3600; // expected remaining goals, both teams
+    let en="";
+    if(!ot&&period===3&&rem<180&&margin!==0){ // empty net: scoring rate jumps late
+      total*=1+(180-rem)/180*(Math.abs(margin)===1?0.8:0.4);en=" · empty-net rate bump";}
+    const r=Math.sqrt(prior/(1-prior)),share=r/(1+r);
+    const l0=total*share,l1=total*(1-share);
+    const pTieWin=clamp(0.5+(prior-0.5)*0.6,0.35,0.65); // OT/SO anchor clamp
+    let p=0;
+    for(let a=0;a<=15;a++)for(let b=0;b<=15;b++){
+      const d=margin+a-b,pr=poisPmf(a,l0)*poisPmf(b,l1);
+      p+=pr*(d>0?1:d<0?0:pTieWin);
+    }
+    p=clamp(p,0.005,0.995);
+    return {p:[p,1-p],prior,priorSource,
+      note:`NHL Poisson: ${l0.toFixed(2)} vs ${l1.toFixed(2)} expected remaining goals, tie→OT/SO at ${pct(pTieWin)}${en}`};
+  }
+  return null; // MLB deferred (off-season); no NFL in-game model
+}
+// IN-GAME MODEL END
 const liveTxt=g=>{if(!g.live)return "";const L=g.live;
   if(L.state==="in")return `<b class="pos">● LIVE</b> ${g.teams.map(t=>t.code+" "+(t.score??"—")).join(" · ")} — ${L.detail||("Period "+L.period+" · "+(L.clock||""))}`;
   if(L.state==="post")return `<span class="mut">Final: ${g.teams.map(t=>t.code+" "+(t.score??"—")).join(" · ")}</span>`;
@@ -164,8 +224,8 @@ function renderPicker(){
     html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
       <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
       ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}
-      <table>${g.teams.map(t=>`<tr><td>${t.name}</td><td><b>${cents(price(t))}</b></td>
-      <td>${model(t)?"pred "+pct(model(t).p):"NO ESTIMATE"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`).join("")}</table></div>`;
+      <table>${g.teams.map((t,i)=>{const ig=inGame(g);return `<tr><td>${t.name}</td><td><b>${cents(price(t))}</b></td>
+      <td>${model(t)?"pred "+pct(model(t).p):"NO ESTIMATE"}</td><td>${ig?"in-game "+pct(ig.p[i]):""}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"":(edge(t)*100).toFixed(1)+"%"}</td></tr>`}).join("")}</table></div>`;
   }
   $("picker").innerHTML=html;
   document.querySelectorAll(".game").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
@@ -183,9 +243,14 @@ function renderDetail(){
    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
    <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
    ${liveTxt(g)?`<div style="margin:6px 0;font-size:16px">${liveTxt(g)}</div>`:""}
-   <table><tr><th>Team</th><th>Price</th><th>Predicted ±unc.</th><th>Model−market</th><th>Edge</th><th></th></tr>
-   ${g.teams.map((t,i)=>`<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td><b>${cents(price(t))}</b></td><td>${modelTxt(t)}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
-     <td><button data-paper="${i}">Paper buy @ ask</button> <button data-sell="${i}">Paper sell @ bid</button></td></tr>`).join("")}</table>
+   <table><tr><th>Team</th><th>Price</th><th>Predicted ±unc. (pregame)</th><th>In-game (illustrative)</th><th>Model−market</th><th>Edge</th><th></th></tr>
+   ${g.teams.map((t,i)=>{const ig=inGame(g);return `<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td><b>${cents(price(t))}</b></td><td>${modelTxt(t)}</td><td>${ig?"<b>"+pct(ig.p[i])+"</b>":'<span class="mut">—</span>'}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
+     <td><button data-paper="${i}">Paper buy @ ask</button> <button data-sell="${i}">Paper sell @ bid</button></td></tr>`}).join("")}</table>
+   ${(()=>{const ig=inGame(g);
+     if(ig)return `<p class="mut" style="margin:6px 0"><b>In-game model — illustrative, not calibrated, not in pick log.</b> Prior ${pct(ig.prior)} for ${g.teams[0].code} (${ig.priorSource}, clamped 3–97%). ${ig.note}. Never feeds auto-picks; paper-only, not advice.</p>`;
+     if(g.live?.state==="in"&&sport==="mlb")return '<p class="mut">In-game model: MLB half-inning model deferred until the season (off-season now).</p>';
+     if(g.live?.state==="in")return '<p class="mut">In-game model unavailable for this game right now (needs live score/clock).</p>';
+     return '<p class="mut">In-game model appears here once the game is live — illustrative, not calibrated, not in pick log.</p>'})()}
    <div class="row" style="margin:10px 0"><span class="mut">Perspective (away % default; home = 100 − away):</span>${g.teams.map((t,i)=>`<button data-persp="${i}" class="${i===persp?"on":""}">${i===0?"AWAY":"HOME"} ${t.code}</button>`).join("")}
    <label class="mut">Paper stake $<input id="stake" type="number" min="1" value="${stake}"></label>
    <label class="mut"><input type="checkbox" id="showmodel" ${showModel?"checked":""} style="width:auto"> both-teams model lines (dashed)</label></div>
