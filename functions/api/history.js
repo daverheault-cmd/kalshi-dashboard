@@ -28,7 +28,7 @@ export async function onRequestGet({ request }) {
   const series = q.get("series"), a = q.get("a"), b = q.get("b");
   const range = RANGES[q.get("range")] ? q.get("range") : "7D";
   if (!series || !a || !b) return Response.json({ error: "series, a, b required" }, { status: 400 });
-  const out = { range, fetchedAt: new Date().toISOString(), a: [], b: [], predictor: null, errors: {} };
+  const out = { range, interval: (RANGES[range]||RANGES["7D"])[1], fetchedAt: new Date().toISOString(), a: [], b: [], predictor: null, errors: {} };
   await Promise.all([
     seriesHistory(series, a, range).then((v) => out.a = v).catch((e) => out.errors.a = String(e.message || e)),
     seriesHistory(series, b, range).then((v) => out.b = v).catch((e) => out.errors.b = String(e.message || e)),

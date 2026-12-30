@@ -23,7 +23,9 @@ async function one(ticker) {
     yesBids: levels(ob.yes_dollars),           // bids to buy Yes
     noBids: levels(ob.no_dollars),             // bids to buy No (= asks on Yes at 1-p)
     trades: (trades.trades || []).map((t) => ({
+      id: t.trade_id || null,
       t: t.created_time, yes: parseFloat(t.yes_price_dollars),
+      no: t.no_price_dollars != null ? parseFloat(t.no_price_dollars) : null,
       count: parseFloat(t.count_fp), taker: t.taker_side || null,
       dollars: parseFloat(t.yes_price_dollars) * parseFloat(t.count_fp),
     })).filter((t) => Number.isFinite(t.yes) && Number.isFinite(t.count)),

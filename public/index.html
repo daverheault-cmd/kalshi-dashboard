@@ -121,9 +121,9 @@ body.drawer-open{overflow:hidden}
 <div class="row" style="justify-content:flex-end;margin-top:8px">
   <button id="pause">⏸ Pause</button><button id="refresh">↻ Refresh</button>
 </div>
-<div class="fresh"><span style="color:var(--good)">●</span><span id="fresh">Loading live Kalshi + ESPN data…</span><span class="prog"><i id="progfill" style="width:0%"></i></span></div>
+<div class="fresh"><span id="freshdot" style="color:var(--good)">●</span><span id="fresh">Loading live Kalshi + ESPN data…</span><span class="prog"><i id="progfill" style="width:0%"></i></span></div>
 <p class="mut" id="status" style="margin:2px"></p><div id="alerts"></div>
-<div class="datenav"><button id="dateprev" aria-label="Previous date">‹</button><b id="datelabel">Today</b><button id="datenext" aria-label="Next date">›</button></div>
+<div class="datenav"><button id="dateprev" aria-label="Previous date">‹</button><b id="datelabel">Today</b><button id="datenext" aria-label="Next date">›</button><button id="datetoday">Today</button></div><p class="mut" id="daterange" style="margin:2px"></p>
 <div class="card" id="detail">Pick a game below.</div>
 
 <h2>Signals — ranked by edge (estimate − ask − est. fee)</h2>
@@ -152,7 +152,13 @@ const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="6H",hist=null,threshold=0.03;
+let settings={};try{settings=JSON.parse(localStorage.getItem("kalshi-settings")||"{}")}catch{}
+const saveSettings=()=>{try{localStorage.setItem("kalshi-settings",JSON.stringify({threshold,gapThr,fastThr,spreadMax,sortMode,stake,depthScale,tradeMin}))}catch{}};
+let gapThr=settings.gapThr??0.05,fastThr=settings.fastThr??0.05,spreadMax=settings.spreadMax??0.10,depthScale=settings.depthScale||"log",tradeMin=settings.tradeMin??0;
+if(settings.threshold!=null)threshold=settings.threshold;
+let priceHist=new Map(),dateManual=false;
 let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+5000,cycleMs=5000,picksAt=0,slowAt=0,histKey="",histAt=0,newsSig="",bookNextAt=0,pausedRemaining=null,notified=new Map();
+if(settings.sortMode)sortMode=settings.sortMode; if(settings.stake)stake=settings.stake;
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
 // Match-prediction model (skill: match-prediction). No independent ratings
@@ -197,7 +203,7 @@ function inGame(g){
   const s=g.teams.map(t=>parseFloat(t.score));
   if(s.some(v=>!isFinite(v)))return null;
   const period=g.live.period,clk=clockSec(g.live.clock);
-  if(period==null||clk==null)return null;
+  if(period==null||(clk==null&&g.sport!=="mlb"))return null;
   // Prior: pregame de-vigged estimate, else last pregame Kalshi candle
   // (board.pregamePrior), else neutral 50%. Never the current live mid —
   // it already includes the score and would double-count the margin.
@@ -240,7 +246,32 @@ function inGame(g){
     return {p:[p,1-p],prior,priorSource,
       note:`NHL Poisson: ${l0.toFixed(2)} vs ${l1.toFixed(2)} expected remaining goals, tie→OT/SO at ${pct(pTieWin)}${en}`};
   }
-  return null; // MLB deferred (off-season); no NFL in-game model
+  if(g.sport==="mlb"){
+    // Half-inning Poisson, dormant-ready for spring: ~0.52 runs per
+    // half-inning remaining, split by sqrt(prior odds) so 0-0 at first
+    // pitch roughly tracks the prior; ties go to extras shrunk toward 50%.
+    // Top/Bottom from ESPN detail ("Top 5th"); unknown half = top.
+    const bottom=/\b(bot|bottom)\b/i.test(g.live.detail||"");
+    const half=Math.max(0,(Math.max(period,1)-1)*2+(bottom?1:0)); // halves completed-ish
+    const halvesLeft=period>9?2:Math.max(0,18-half); // extras: current+next half approx
+    const r=Math.sqrt(prior/(1-prior)),share=r/(1+r);
+    // Away bats in top halves, home in bottom halves; only the batting
+    // team scores in a half (~0.52 runs/half, prior-split).
+    const awayHalves=bottom?Math.floor(halvesLeft/2):Math.ceil(halvesLeft/2);
+    const homeHalves=halvesLeft-awayHalves;
+    const lA=0.52*awayHalves*2*share,lH=0.52*homeHalves*2*(1-share);
+    const pTieWin=clamp(0.5+(prior-0.5)*0.5,0.38,0.62);
+    let p=0;
+    for(let a=0;a<=20;a++)for(let b=0;b<=20;b++){
+      const d=margin+a-b,pr=poisPmf(a,lA)*poisPmf(b,lH);
+      p+=pr*(d>0?1:d<0?0:pTieWin);
+    }
+    if(halvesLeft===0)p=margin>0?0.995:margin<0?0.005:pTieWin;
+    p=clamp(p,0.005,0.995);
+    return {p:[p,1-p],prior,priorSource,
+      note:`MLB half-inning Poisson: ${bottom?"bottom":"top"} ${period}, ~${halvesLeft} half-innings left, ${lA.toFixed(2)} vs ${lH.toFixed(2)} expected remaining runs, tie→extras at ${pct(pTieWin)}`};
+  }
+  return null; // no NFL in-game model
 }
 // IN-GAME MODEL END
 const liveTxt=g=>{if(!g.live)return "";const L=g.live;
@@ -262,16 +293,16 @@ function dateLabel(key){
 }
 function syncDateNav(){
   const dates=slateDates();
-  if(!dateKey||!dates.includes(dateKey)){
+  if(!dateManual&&(!dateKey||!dates.includes(dateKey))){
     const sel=findGame(selected); const today=ETKEY.format(new Date());
     dateKey=(sel&&gameDateKey(sel))||dates.find(d=>d>=today)||dates[0]||null;
   }
   $("datelabel").textContent=dateLabel(dateKey);
-  const i=dates.indexOf(dateKey);
-  $("dateprev").disabled=i<=0; $("datenext").disabled=i<0||i>=dates.length-1;
+  $("dateprev").disabled=false; $("datenext").disabled=false;
+  $("daterange").textContent=dates.length?`Open Kalshi markets listed ${dateLabel(dates[0])} – ${dateLabel(dates.at(-1))} (ET). ‹ › browse any date; dates outside that range have no open markets.`:"No open markets listed for this sport right now.";
   const dayGames=games().filter(g=>gameDateKey(g)===dateKey);
-  const opts=(dayGames.length?dayGames:games());
-  $("gamepick").innerHTML=opts.map(g=>`<option value="${g.id}">${g.teams.map(t=>t.code).join(" @ ")}${g.live?.state==="in"?" ●":""}</option>`).join("");
+  const opts=dayGames;
+  $("gamepick").innerHTML=(opts.length?opts.map(g=>`<option value="${g.id}">${g.teams.map(t=>t.code).join(" @ ")}${g.live?.state==="in"?" ●":""}</option>`).join(""):'<option value="">No games this date</option>');
   if(selected)$("gamepick").value=selected;
   const g=findGame(selected),badge=$("livebadge");
   const live=g?.live?.state==="in";
@@ -280,13 +311,13 @@ function syncDateNav(){
 }
 // Shared by games-list entries and signal rows: select the game, refresh
 // both sections' selected highlights, redraw detail/chart, scroll to it.
-function selectGame(id){
-  closeDrawer(); selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(true); loadBook(true);
-  $("detail").scrollIntoView({behavior:"smooth",block:"start"});
+function selectGame(id,scroll=true){
+  closeDrawer(); dateManual=false; selected=id; persp=0; {const gg=findGame(id); if(gg)dateKey=gameDateKey(gg)||dateKey;} chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(true); loadBook(true);
+  if(scroll)$("detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-async function load(){
-  if(boardFlight||paused)return; boardFlight=true;
+async function load(force){
+  if(boardFlight||(paused&&!force))return; boardFlight=true;
   
   try{
     const r=await fetch("/api/board?sport="+sport);
@@ -304,8 +335,8 @@ async function load(){
     $("status").textContent=`${sport.toUpperCase()} · ${games().length} open games`+(err?` · error: ${err}`:"");
     if(!selected||!findGame(selected)) selected=games()[0]?.id||null;
     renderAll();
-    boardBackoff=0;cycleMs=5000;nextRefresh=Date.now()+cycleMs; if(selected){loadHistory();loadBook()}
-  }catch(e){boardBackoff=Math.min(60,boardBackoff?boardBackoff*2:15);cycleMs=boardBackoff*1000;nextRefresh=Date.now()+cycleMs;
+    boardBackoff=0;cycleMs=5000;if(!paused)nextRefresh=Date.now()+cycleMs; if(selected){loadHistory();loadBook(force)}
+  }catch(e){boardBackoff=Math.min(60,boardBackoff?boardBackoff*2:15);cycleMs=boardBackoff*1000;if(!paused)nextRefresh=Date.now()+cycleMs;
     $("status").textContent="Couldn't load data: "+e.message+" — showing last-good data, retry in "+boardBackoff+"s (backoff 15/30/60)."}
   boardFlight=false;
 }
@@ -313,7 +344,7 @@ function renderAll(){
   for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).className=sport===k?"on":"";
   // 5s board render must not steal focus mid-typing (stake/threshold) or
   // reset the drawer scroll — capture and restore around the rebuild.
-  const ae=document.activeElement, fid=ae&&["stake","thr"].includes(ae.id)?ae.id:null;
+  const ae=document.activeElement, fid=ae&&["stake","thr","gapthr","fastthr","spreadmax","trademin"].includes(ae.id)?ae.id:null;
   const fval=fid?ae.value:null, fsel=fid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
   const dScroll=$("picker")?.scrollTop||0;
   syncDateNav(); renderSignals(); renderPicker(); renderDetail(); renderPaper();
@@ -332,20 +363,39 @@ function renderSignals(){
   for(const g of games()) for(const t of g.teams){const e=edge(t); if(e!=null)rows.push({g,t,e})}
   const gap=r=>model(r.t)?model(r.t).p-r.t.ask:-9;
   rows.sort((a,b)=>sortMode==="gap"?gap(b)-gap(a):sortMode==="price"?price(b.t)-price(a):b.e-a.e);
-  const hot=rows.filter(r=>r.e>=threshold);
-  $("alerts").innerHTML=hot.length?`<div class="card" style="border-color:var(--warn)"><b>Signal alert:</b> ${hot.slice(0,5).map(r=>r.t.code+" edge "+(r.e*100).toFixed(1)+"%").join(" · ")} <span class="mut">(in-page only; informational, not advice)</span> <button id="notify">Enable browser notifications while tab open</button></div>`:"";
+  // Fast-move tracking: remember each team's mid with timestamp; a move
+  // >= fastThr within 5 minutes counts, then the baseline resets.
+  const fastMove=new Set();
+  for(const r of rows){const px=price(r.t);if(px==null)continue;const k=r.g.id+r.t.code,prev=priceHist.get(k);
+    if(prev&&Date.now()-prev.at<300000&&Math.abs(px-prev.px)>=fastThr)fastMove.add(k);
+    if(!prev||Date.now()-prev.at>=300000||fastMove.has(k))priceHist.set(k,{px,at:Date.now()})}
+  const spreadOf=r=>r.t.ask!=null&&r.t.bid!=null?r.t.ask-r.t.bid:null;
+  const reasons=r=>{const out=[];if(r.e>=threshold)out.push("edge "+(r.e*100).toFixed(1)+"%");
+    const gp=model(r.t)&&r.t.ask!=null?model(r.t).p-r.t.ask:null;
+    if(gp!=null&&gp>=gapThr)out.push("gap "+(gp*100).toFixed(1)+"pp");
+    if(fastMove.has(r.g.id+r.t.code))out.push("fast move ≥"+(fastThr*100).toFixed(0)+"pp/5min");
+    return out};
+  const hot=rows.filter(r=>reasons(r).length&&(spreadOf(r)==null||spreadOf(r)<=spreadMax));
+  $("alerts").innerHTML=hot.length?`<div class="card" style="border-color:var(--warn)"><b>Signal alert:</b> ${hot.slice(0,5).map(r=>r.t.code+" ("+reasons(r).join(", ")+")").join(" · ")} <span class="mut">(in-page only; informational, not advice)</span> <button id="notify">Enable browser notifications while tab open</button></div>`:"";
   if($("notify"))$("notify").onclick=()=>Notification.requestPermission();
-  if(window.Notification&&Notification.permission==="granted")for(const r of hot.slice(0,50)){const k=r.g.id+r.t.code,last=notified.get(k)||0;if(Date.now()-last>300000){notified.set(k,Date.now());new Notification("Kalshi signal: "+r.t.code,{body:"Edge "+(r.e*100).toFixed(1)+"% — paper/informational only"})}}
+  if(window.Notification&&Notification.permission==="granted")for(const r of hot.slice(0,50)){const k=r.g.id+r.t.code,last=notified.get(k)||0;if(Date.now()-last>300000){notified.set(k,Date.now());new Notification("Kalshi signal: "+r.t.code,{body:reasons(r).join(", ")+" — paper/informational only"})}}
   if(!rows.length){$("signals").innerHTML='<span class="mut">No estimates yet — DraftKings lines via ESPN usually post closer to game day.</span>';return}
-  $("signals").innerHTML=`<label class="mut">Edge threshold <input id="thr" type="number" step="0.5" min="0" value="${threshold*100}"> %</label>
+  $("signals").innerHTML=`<label class="mut">Edge ≥ <input id="thr" type="number" step="0.5" min="0" value="${threshold*100}"> %</label>
+  <label class="mut">Gap ≥ <input id="gapthr" type="number" step="0.5" min="0" value="${gapThr*100}"> pp</label>
+  <label class="mut">Fast move ≥ <input id="fastthr" type="number" step="0.5" min="0" value="${fastThr*100}"> pp/5min</label>
+  <label class="mut">Spread ≤ <input id="spreadmax" type="number" step="1" min="0" value="${spreadMax*100}"> ¢</label>
+  <span class="mut">(alert settings saved in this browser)</span>
   <label class="mut"> Sort <select id="sortmode"><option value="edge">by edge</option><option value="gap">by model−market gap</option><option value="price">by price</option></select></label>
   <table><tr><th>Team</th><th>Game (ET)</th><th>Price</th><th>Spread</th><th>Volume</th><th>Predicted</th><th>Gap</th><th>Edge</th><th>Signal</th></tr>`+
   rows.slice(0,15).map(({g,t,e})=>`<tr class="sig-row ${g.id===selected?"sel":""}" data-id="${g.id}" title="Show this game in the chart above"><td><b>${t.code}</b> <span class="mut">${t.name}</span></td>
     <td>${g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(g.start)}</td><td>${cents(price(t))}</td><td>${t.ask!=null&&t.bid!=null?Math.round((t.ask-t.bid)*100)+"¢":"—"}</td><td>${Math.round(t.volume||0).toLocaleString()}</td><td>${model(t)?pct(model(t).p):"—"}</td><td>${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td>
     <td class="${e>0?"pos":"neg"}">${(e*100).toFixed(1)}%</td>
     <td>${e>=threshold?'<b class="pos">BUY</b>':e>0?"WATCH":'<span class="mut">OVERPRICED</span>'}</td></tr>`).join("")+"</table>";
-  $("thr").onchange=ev=>{threshold=Math.max(0,(parseFloat(ev.target.value)||0)/100);renderSignals()};
-  $("sortmode").value=sortMode; $("sortmode").onchange=ev=>{sortMode=ev.target.value;renderSignals()};
+  $("thr").onchange=ev=>{threshold=Math.max(0,(parseFloat(ev.target.value)||0)/100);saveSettings();renderSignals()};
+  $("gapthr").onchange=ev=>{gapThr=Math.max(0,(parseFloat(ev.target.value)||0)/100);saveSettings();renderSignals()};
+  $("fastthr").onchange=ev=>{fastThr=Math.max(0.001,(parseFloat(ev.target.value)||0)/100);priceHist.clear();saveSettings();renderSignals()};
+  $("spreadmax").onchange=ev=>{spreadMax=Math.max(0,(parseFloat(ev.target.value)||0)/100);saveSettings();renderSignals()};
+  $("sortmode").value=sortMode; $("sortmode").onchange=ev=>{sortMode=ev.target.value;saveSettings();renderSignals()};
   document.querySelectorAll(".sig-row").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
 }
 const NICK2=["Blue Jackets","Red Wings","Golden Knights","Maple Leafs","Trail Blazers","White Sox","Red Sox","Blue Jays"];
@@ -368,7 +418,8 @@ function renderPicker(){
   $("drawer-sub").textContent=`${dateLabel(dateKey)} · live first`;
   if(!games().length){$("picker").innerHTML=sport==="mlb"?'<div class="card"><b>MLB is off-season.</b> No open Kalshi game markets or ESPN odds right now — this tab will populate automatically when the season approaches (spring 2027).</div>':'<div class="card">No open game markets right now — check back closer to the next slate.</div>';return}
   const dayGames=games().filter(g=>gameDateKey(g)===dateKey);
-  const list=[...(dayGames.length?dayGames:games())].sort((x,y)=>{
+  if(!dayGames.length){$("picker").innerHTML=`<div class="phead"><b>${sport.toUpperCase()} games on Kalshi</b><span>${dateLabel(dateKey)}</span></div><div class="card">No open ${sport.toUpperCase()} markets on ${dateLabel(dateKey)} — use ‹ › or Today to return to the listed slate.</div>`;return}
+  const list=[...dayGames].sort((x,y)=>{
     const rank=g=>g.live?.state==="in"?0:g.live?.state==="post"?2:1;
     return rank(x)-rank(y)||String(x.start||"").localeCompare(String(y.start||""));
   });
@@ -435,7 +486,7 @@ function renderDetail(){
      <label class="mut">Stake $<input id="stake" type="number" min="1" value="${stake}"></label></p>
    <p class="takeaway">${takeaway}</p>
    ${ig?`<p class="mut" style="margin:6px 2px"><b>In-game model — illustrative, not calibrated, not in pick log.</b> Prior ${pct(ig.prior)} for ${g.teams[0].code} (${ig.priorSource}, clamped 3–97%). ${ig.note}. Never feeds auto-picks.</p>`
-     :g.live?.state==="in"&&sport==="mlb"?'<p class="mut">In-game model: MLB half-inning model deferred until the season (off-season now).</p>'
+     :sport==="mlb"?'<p class="mut">MLB in-game model is ready (half-inning Poisson, illustrative, not calibrated, never feeds auto-picks) and appears here once a game is live — off-season now.</p>'
      :g.live?.state==="in"?'<p class="mut">In-game model unavailable for this game right now (needs live score/clock).</p>'
      :'<p class="mut">In-game model appears here once the game is live — illustrative, not calibrated, not in pick log.</p>'}
    </div>
@@ -447,14 +498,14 @@ function renderDetail(){
    <div class="chart-wrap"><canvas id="chart" width="860" height="360" style="touch-action:pan-y;cursor:crosshair"></canvas></div>
    <p class="mut" id="chart-note">Loading price history…</p>
    <h3 style="margin:16px 0 4px">Order book — <span id="book-team">${g.teams[persp].code}</span> Yes depth</h3>
-   <div class="row"><button data-zoom="near">Near (mid ±15¢)</button><button data-zoom="full">Full</button><button data-zoom="in">Zoom in</button><button data-zoom="out">Zoom out</button><span class="mut" id="book-note">Loading book… (refreshes every 5s for selected game)</span></div>
+   <div class="row"><button data-zoom="near">Near (mid ±15¢)</button><button data-zoom="full">Full</button><button data-zoom="in">Zoom in</button><button data-zoom="out">Zoom out</button><button id="depthscale">Scale: ${depthScale}</button><span class="mut" id="book-note">Loading book… (refreshes every 5s for selected game)</span></div>
    <div class="chart-wrap"><canvas id="depth" width="860" height="260" style="height:260px;touch-action:pan-y;cursor:crosshair"></canvas></div>
    <h3 style="margin:16px 0 4px">Large trades <span class="tag">top ~10% by $</span></h3><div id="bookstats"></div><div id="trades"><span class="mut">Loading trades…</span></div>`;
   document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{range=b.dataset.range;renderDetail();loadHistory(true)});
   document.querySelectorAll("[data-paper]").forEach(b=>b.onclick=()=>paperBuy(g,g.teams[+b.dataset.paper],"buy"));
   document.querySelectorAll("[data-sell]").forEach(b=>b.onclick=()=>paperBuy(g,g.teams[+b.dataset.sell],"sell"));
   document.querySelectorAll("[data-persp]").forEach(b=>b.onclick=()=>{persp=+b.dataset.persp;depthCenter=null;depthHover=null;renderDetail()});
-  $("stake").onchange=ev=>stake=Math.max(1,parseFloat(ev.target.value)||25);
+  $("stake").onchange=ev=>{stake=Math.max(1,parseFloat(ev.target.value)||25);saveSettings()};
   $("showmodel").onchange=ev=>{showModel=ev.target.checked;drawChart()};
   document.querySelectorAll("[data-zoom]").forEach(b=>{b.classList.toggle("on",b.dataset.zoom===depthMode);
     b.onclick=()=>{const z=b.dataset.zoom;
@@ -462,6 +513,7 @@ function renderDetail(){
       else if(z==="near"){depthWindow=0.30;depthCenter=null;depthMode="near"}
       else{depthWindow=Math.min(1,Math.max(0.04,depthWindow*(z==="in"?0.7:1.4)));depthMode="custom"}
       renderDetail()}});
+  if($("depthscale"))$("depthscale").onclick=()=>{depthScale=depthScale==="log"?"linear":"log";saveSettings();renderDetail()};
   const dc=$("depth");
   if(dc){
     const clampWin=()=>{depthWindow=Math.min(1,Math.max(0.04,depthWindow))};
@@ -584,6 +636,10 @@ function drawChart(){
       ctx.fillStyle="#8b98a9"}
   });
   const tf=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const startMs=g.start?new Date(g.start).getTime():null;
+  if(startMs&&startMs>=t0&&startMs<=t1){const sx=pad+(startMs-t0)/(t1-t0)*(W-pad-16);
+    ctx.strokeStyle="#fdb927";ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(sx,pad-10);ctx.lineTo(sx,H-pad);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#fdb927";ctx.fillText("start",Math.min(sx+4,W-44),pad-14);ctx.fillStyle="#8b98a9"}
   ctx.fillText(tf.format(t0)+" ET",pad,H-14);ctx.fillText(tf.format(t1)+" ET",W-170,H-14);
   // Interactive crosshair: tap/hover/drag scrubs time; values snap to each
   // team's nearest actual history point (no interpolation invented).
@@ -616,7 +672,7 @@ function drawChart(){
       ctx.fillText(t,tx+8,ty+18+i*16)});
     ctx.fillStyle="#8b98a9";
   }
-  if(note){let s=`Both teams, ${range}. Tap/hover/drag chart for values at a time (double-click clears). Y-axis zoomed to ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed = model (shrunk de-vigged estimate), both teams.`;
+  if(note){let s=`Both teams, ${range}. Candle-seeded from Kalshi ${hist.interval===1?"1-minute":"60-minute"} candlesticks (${hist.a.length}+${hist.b.length} points from ${tf.format(t0)} ET; sparse minutes with no trades are skipped, not invented), then refreshed live. Dashed amber = game start when in range. Tap/hover/drag for values (double-click clears). Y-axis ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed team lines = model.`;
     if(hist.predictor)s+=` ESPN Matchup Predictor: ${g.teams[0].code} ${pct(hist.predictor.away)} / ${g.teams[1].code} ${pct(hist.predictor.home)}.`;
     else if(sport==="nhl")s+=" ESPN publishes no Matchup Predictor for NHL.";
     note.textContent=s}
@@ -671,15 +727,50 @@ function paperBuy(g,t,side="buy"){const px=side==="buy"?t.ask:t.bid;if(px==null)
   p.push({id:Date.now(),sport,side,stake,contracts:stake/px,fee:fee(px),game:g.teams.map(x=>x.code).join(" @ "),code:t.code,ticker:t.ticker,price:px,model:model(t)?.p??null,variant:ACTIVE.id,at:new Date().toISOString(),closed:null});
   localStorage.setItem("kalshi-paper",JSON.stringify(p));renderPaper()}
 function renderPaper(){
-  const p=paper(); if(!p.length){$("paper").textContent="No paper trades yet. Use “Paper buy” in game detail.";return}
+  const p=paper();
   const cur={}; for(const s of["nhl","nfl","nba","mlb"])for(const g of board?.sports?.[s]?.games||[])for(const t of g.teams)cur[t.ticker]=t;
-  $("paper").innerHTML='<p class="mut">Paper only, this browser. Buy closes @ bid, sell closes @ ask; Default stake $25; est. fee 0.07·p·(1−p)/contract included in P/L; fills not guaranteed.</p><table><tr><th>Team</th><th>Game</th><th>Side</th><th>Entry</th><th>Now</th><th>P/L total (after est. fee)</th><th></th></tr>'+
-   p.map((x,i)=>{const sell=x.side==="sell";const now=x.closed??(sell?cur[x.ticker]?.ask:cur[x.ticker]?.bid);const pl=now==null?null:((sell?x.price-now:now-x.price)-(x.fee??fee(x.price)))*(x.contracts||1);
-    return `<tr><td><b>${x.code}</b></td><td>${x.game}</td><td>${sell?"SELL":"BUY"}</td><td>${cents(x.price)}</td><td>${cents(now)}</td>
-    <td class="${(pl??0)>=0?"pos":"neg"}">${pl==null?"—":(pl>=0?"+$":"−$")+Math.abs(pl).toFixed(2)}</td>
-    <td>${x.closed==null?`<button data-close="${i}">Close @ ${sell?"ask":"bid"}</button>`:'<span class="mut">closed</span>'}</td></tr>`}).join("")+"</table>";
+  const plOf=x=>{const sell=x.side==="sell";const now=x.closed??(sell?cur[x.ticker]?.ask:cur[x.ticker]?.bid);
+    return {now,pl:now==null?null:((sell?x.price-now:now-x.price)-(x.fee??fee(x.price)))*(x.contracts||1)}};
+  const money=v=>v==null?"—":(v>=0?"+$":"−$")+Math.abs(v).toFixed(2);
+  const row=(x,i)=>{const {now,pl}=plOf(x);const sell=x.side==="sell";
+    return `<tr><td><b>${x.code}</b></td><td>${x.game}</td><td>${sell?"SELL":"BUY"}</td>
+    <td>$${(x.stake??((x.contracts||0)*x.price)).toFixed(2)}</td><td>${(x.contracts||0).toFixed(1)}</td>
+    <td>${cents(x.price)}</td><td>${cents(now)}</td><td>${((x.fee??fee(x.price))*(x.contracts||1)).toFixed(2)}</td>
+    <td>${x.at?fmtT(x.at):"—"}</td>
+    <td class="${(pl??0)>=0?"pos":"neg"}">${money(pl)}</td>
+    <td>${x.closed==null?`<button data-close="${i}">Close @ ${sell?"ask":"bid"}</button>`:'<span class="mut">closed '+(x.closedAt?fmtT(x.closedAt):"")+'</span>'}</td></tr>`};
+  const head='<tr><th>Team</th><th>Game</th><th>Side</th><th>Stake</th><th>Contracts</th><th>Entry</th><th>Now/Close</th><th>Est. fee $</th><th>Opened (ET)</th><th>P/L</th><th></th></tr>';
+  const open=p.map((x,i)=>[x,i]).filter(([x])=>x.closed==null);
+  const closed=p.map((x,i)=>[x,i]).filter(([x])=>x.closed!=null);
+  const realized=closed.reduce((a,[x])=>a+(plOf(x).pl||0),0);
+  $("paper").innerHTML=`<p class="mut">Paper only, this browser (localStorage). Buy closes @ bid, sell closes @ ask; est. fee 0.07·p·(1−p)/contract in P/L; fills not guaranteed.
+    Export before switching site/URL, import on the new one — that is the migration path.</p>
+    <div class="row"><button id="paper-export">Export JSON</button>
+    <label class="mut">Import <input id="paper-import" type="file" accept="application/json,.json" style="width:auto"></label>
+    ${closed.length?'<button id="paper-clear-closed">Clear closed</button>':""}
+    <span class="mut" id="paper-msg"></span></div>
+    <h3 style="margin:14px 0 4px">Open (${open.length})</h3>
+    ${open.length?`<table>${head}${open.map(([x,i])=>row(x,i)).join("")}</table>`:'<p class="mut">No open paper trades. Use BUY/SELL in game detail.</p>'}
+    <h3 style="margin:14px 0 4px">Closed (${closed.length}) · realized P/L <span class="${realized>=0?"pos":"neg"}">${money(realized)}</span></h3>
+    ${closed.length?`<table>${head}${closed.map(([x,i])=>row(x,i)).join("")}</table>`:'<p class="mut">Nothing closed yet.</p>'}`;
   document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const p2=paper(),x=p2[+b.dataset.close];
-    const now=x.side==="sell"?cur[x.ticker]?.ask:cur[x.ticker]?.bid; if(now!=null){x.closed=now;localStorage.setItem("kalshi-paper",JSON.stringify(p2));renderPaper()}});
+    const now=x.side==="sell"?cur[x.ticker]?.ask:cur[x.ticker]?.bid;
+    if(now!=null){x.closed=now;x.closedAt=new Date().toISOString();localStorage.setItem("kalshi-paper",JSON.stringify(p2));renderPaper()}});
+  if($("paper-clear-closed"))$("paper-clear-closed").onclick=()=>{
+    localStorage.setItem("kalshi-paper",JSON.stringify(paper().filter(x=>x.closed==null)));renderPaper()};
+  $("paper-export").onclick=()=>{
+    const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),paper:paper()},null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="kalshi-paper-trades.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+  $("paper-import").onchange=async ev=>{const f=ev.target.files?.[0];if(!f)return;
+    try{const d=JSON.parse(await f.text());const incoming=Array.isArray(d)?d:d.paper;
+      if(!Array.isArray(incoming))throw new Error("no paper array");
+      const valid=incoming.filter(x=>x&&x.ticker&&x.code&&isFinite(x.price));
+      const existing=paper(),ids=new Set(existing.map(x=>x.id));
+      const added=valid.filter(x=>!ids.has(x.id));
+      localStorage.setItem("kalshi-paper",JSON.stringify([...existing,...added]));
+      renderPaper();$("paper-msg").textContent=`Imported ${added.length} trade(s), skipped ${valid.length-added.length} duplicate(s).`;
+    }catch(e){$("paper-msg").textContent="Import failed: "+e.message}};
 }
 function openDrawer(){renderPicker();$("drawer").classList.add("open");$("drawer-backdrop").classList.add("open");document.body.classList.add("drawer-open");const sel=document.querySelector("#drawer .game.sel");if(sel)sel.scrollIntoView({block:"center"})}
 function closeDrawer(){$("drawer")?.classList.remove("open");$("drawer-backdrop")?.classList.remove("open");document.body.classList.remove("drawer-open")}
@@ -689,16 +780,23 @@ let touchX=null,touchY=null;
 document.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;touchY=e.touches[0].clientY},{passive:true});
 document.addEventListener("touchend",e=>{if(touchX==null)return;const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;
  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx>0&&touchX<28)openDrawer();else if(dx<0&&$("drawer").classList.contains("open"))closeDrawer()} touchX=null},{passive:true});
-for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).onclick=()=>{sport=k;selected=null;dateKey=null;book=null;bookNextAt=0;histKey="";load()};
-$("gamepick").onchange=ev=>selectGame(ev.target.value);
-function stepDate(dir){const dates=slateDates(),i=dates.indexOf(dateKey),n=dates[i+dir];if(!n)return;
-  dateKey=n;const first=games().find(g=>gameDateKey(g)===n);if(first)selectGame(first.id);else renderAll()}
+for(const k of["nhl","nfl","nba","mlb"])$("tab-"+k).onclick=()=>{sport=k;selected=null;dateKey=null;dateManual=false;book=null;bookNextAt=0;histKey="";load()};
+$("gamepick").onchange=ev=>{if(ev.target.value)selectGame(ev.target.value)};
+function addDaysKey(key,n){const d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function gotoDate(key){dateManual=true;dateKey=key;
+  const first=games().find(g=>gameDateKey(g)===key);
+  if(first){selected=first.id;persp=0;chartHoverT=null;book=null;depthCenter=null;depthHover=null;depthMode="near";depthWindow=0.30;renderAll();loadHistory(true);loadBook(true)}
+  else{selected=null;renderAll()}}
+function stepDate(dir){if(!dateKey)dateKey=ETKEY.format(new Date());gotoDate(addDaysKey(dateKey,dir))}
 $("dateprev").onclick=()=>stepDate(-1); $("datenext").onclick=()=>stepDate(1);
-$("refresh").onclick=()=>{paused=false;pausedRemaining=null;$("pause").textContent="⏸ Pause";boardBackoff=0;bookBackoff=0;bookNextAt=0;cycleMs=5000;nextRefresh=Date.now()+cycleMs;load();loadBook(true)};
+$("datetoday").onclick=()=>gotoDate(ETKEY.format(new Date()));
+$("refresh").onclick=()=>{boardBackoff=0;bookBackoff=0;bookNextAt=0;cycleMs=5000;
+  if(!paused)nextRefresh=Date.now()+cycleMs; // refresh while paused stays paused: one-shot fetch only
+  load(true);loadBook(true)};
 $("pause").onclick=()=>{if(!paused){paused=true;pausedRemaining=Math.max(0,nextRefresh-Date.now())}else{paused=false;nextRefresh=Date.now()+(pausedRemaining??cycleMs);pausedRemaining=null}$("pause").textContent=paused?"▶ Resume":"⏸ Pause"};
 let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{drawChart();drawDepth()},150)});
 async function loadBook(force){
-  const g=findGame(selected); if(!g||bookFlight||paused||(!force&&Date.now()<bookNextAt))return; bookFlight=true;
+  const g=findGame(selected); if(!g||bookFlight||(paused&&!force)||(!force&&Date.now()<bookNextAt))return; bookFlight=true;
   try{const r=await fetch("/api/book?"+new URLSearchParams({a:g.teams[0].ticker,b:g.teams[1].ticker}));
     if(r.status===429)throw new Error("rate-limited — backing off");
     if(!r.ok)throw new Error("HTTP "+r.status);
@@ -733,7 +831,7 @@ function drawDepth(){
   const cum=(arr)=>{let s=0;return arr.map(([p,q])=>[p,s+=q])};
   const bCum=cum(bids),aCum=cum(asks);
   const maxQ=Math.max(1,...bCum.filter(([p])=>p>=lo).map(x=>x[1]),...aCum.filter(([p])=>p<=hi).map(x=>x[1]));
-  const xFor=p=>pad+(p-lo)/(hi-lo)*(W-pad-16),yFor=q=>H-34-(Math.log10(1+q)/Math.log10(1+maxQ))*(H-70); // log scale
+  const xFor=p=>pad+(p-lo)/(hi-lo)*(W-pad-16),yFor=q=>H-34-((depthScale==="log"?Math.log10(1+q)/Math.log10(1+maxQ):q/maxQ))*(H-70);
   ctx.strokeStyle="#232f42";ctx.beginPath();ctx.moveTo(pad,H-34);ctx.lineTo(W-16,H-34);ctx.stroke();
   const wall=(pts,color)=>{const vis=pts.filter(([p])=>p>=lo&&p<=hi);if(!vis.length)return;
     ctx.strokeStyle=color;ctx.fillStyle=color+"33";ctx.lineWidth=2;ctx.beginPath();
@@ -747,7 +845,7 @@ function drawDepth(){
   ctx.fillStyle="#8b98a9";
   ctx.fillText(Math.round(lo*100)+"¢",pad,H-14);ctx.fillText("mid "+Math.round(mid*100)+"¢",W/2-24,H-14);
   ctx.fillText(Math.round(hi*100)+"¢",W-60,H-14);
-  ctx.fillText(Math.round(maxQ).toLocaleString()+" contracts (log scale)",pad,36);
+  ctx.fillText(Math.round(maxQ).toLocaleString()+" contracts ("+depthScale+" scale)",pad,36);
   if(depthHover!=null&&depthHover>=lo&&depthHover<=hi){
     const hx=xFor(depthHover);
     const cumBid=bids.filter(([p])=>p>=depthHover).reduce((a,[,q])=>a+q,0);
@@ -774,13 +872,16 @@ function renderTrades(){
   if(!all.length){el.innerHTML='<span class="mut">No trades yet on either market.</span>';return}
   const sorted=[...all].sort((x,y)=>x.dollars-y.dollars);
   const thresh=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.90))].dollars;
-  const large=all.filter(t=>t.dollars>=thresh);
+  const effThresh=Math.max(thresh,tradeMin||0);
+  const large=all.filter(t=>t.dollars>=effThresh);
   const flow=large.reduce((a,t)=>a+(t.taker==="yes"?t.dollars:-t.dollars),0);
   const flowTot=large.reduce((a,t)=>a+t.dollars,0)||1, lean=flow/flowTot;
   const rows=[...large].sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,15);
-  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+) · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades. Times ET.</p>
-  <table><tr><th>Time (ET)</th><th>Team Yes</th><th>Price</th><th>Contracts</th><th>$ size</th><th>Taker</th></tr>
-  ${rows.map(t=>`<tr><td>${fmtT(t.t)}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td></tr>`).join("")}</table>`;
+  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+)${tradeMin?` and ≥ your $${tradeMin} minimum`:""} · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades. Times ET.</p>
+  <label class="mut">Min $ <input id="trademin" type="number" min="0" step="10" value="${tradeMin}"></label>
+  <table><tr><th>Time (ET)</th><th>Team Yes</th><th>Yes price</th><th>No price</th><th>Contracts</th><th>$ size</th><th>Taker side</th><th>Trade ID</th></tr>
+  ${rows.map(t=>`<tr><td>${fmtT(t.t)}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${cents(t.no??(t.yes!=null?1-t.yes:null))}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td><td class="mut">${t.id?String(t.id).slice(0,8):"—"}</td></tr>`).join("")}</table>`;
+  if($("trademin"))$("trademin").onchange=ev=>{tradeMin=Math.max(0,parseFloat(ev.target.value)||0);saveSettings();renderTrades()};
 }
 load(); setInterval(()=>{if(!document.hidden)loadBook()},5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused){
@@ -790,7 +891,8 @@ setInterval(()=>{const now=Date.now();
   const remainMs=paused?(pausedRemaining??0):Math.max(0,nextRefresh-now);
   const s=Math.ceil(remainMs/1000);
   const ago=boardAt?Math.max(0,Math.round((now-boardAt)/1000)):null;
-  $("fresh").textContent=paused?`Paused · updated ${ago==null?"—":ago+"s ago"} · resume in ${s}s`:`updated ${ago==null?"—":ago+"s ago"} · next refresh in ${s}s`;
+  $("fresh").textContent=paused?`⏸ Paused · updated ${ago==null?"—":ago+"s ago"} · auto-refresh off — Refresh fetches once, Resume restarts the ${Math.round(cycleMs/1000)}s cycle`:`updated ${ago==null?"—":ago+"s ago"} · next refresh in ${s}s`;
+  $("freshdot").style.color=paused?"var(--accent)":"var(--good)";
   $("progfill").style.width=Math.min(100,Math.max(0,(1-remainMs/cycleMs)*100))+"%";
   $("progfill").style.background=paused?"var(--accent)":"var(--good)";},250);
 </script></body></html>

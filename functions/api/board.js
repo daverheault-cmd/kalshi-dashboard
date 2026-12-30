@@ -165,12 +165,12 @@ async function buildSport(key) {
   }
   const deduped = [...new Set(byKey.values())];
   for (const g of deduped) delete g._date;
-  // Pregame prior for live NHL/NBA games (Phase 3 in-game model): last
+  // Pregame prior for live NHL/NBA/MLB games (Phase 3 in-game model): last
   // Kalshi candle at/before start for the away team. Current mid already
   // includes the score, so it must never be the prior (double-counts).
   await Promise.all(deduped.map(async (g) => {
     g.pregamePrior = null;
-    if (g.live?.state !== "in" || !g.start || !["nhl", "nba"].includes(key)) return;
+    if (g.live?.state !== "in" || !g.start || !["nhl", "nba", "mlb"].includes(key)) return;
     try {
       const startTs = Math.floor(new Date(g.start).getTime() / 1000);
       const u = `${KALSHI}/series/${cfg.series}/markets/${encodeURIComponent(g.teams[0].ticker)}/candlesticks?start_ts=${startTs - 7200}&end_ts=${startTs + 60}&period_interval=1`;
