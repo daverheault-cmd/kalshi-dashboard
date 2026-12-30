@@ -85,9 +85,23 @@ th{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em;text-tr
 #drawer.open{transform:none}
 #drawer .dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 #drawer .dhead b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
-#drawer .game{background:var(--surface2);margin:0 0 8px;padding:12px;min-height:44px}
-#drawer .game.sel{outline:2px solid var(--ice)}
-#drawer .day{margin:12px 2px 6px}
+#drawer{width:min(92vw,420px)}
+#drawer .dhead b{font-size:19px}
+#drawer-sub{margin:0 0 10px}
+#picker{background:var(--surface2);border-radius:14px;overflow:hidden}
+#picker .phead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 14px 10px;flex-wrap:wrap}
+#picker .phead b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:19px;letter-spacing:.05em;text-transform:uppercase}
+#picker .phead span{color:var(--dim);font-size:12.5px}
+#drawer .game{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;background:transparent;margin:0;padding:14px;min-height:64px;border-top:1px solid var(--line);border-radius:0;overflow:visible}
+#drawer .game.sel{background:#1c2b47;outline:none;box-shadow:inset 3px 0 0 var(--ice)}
+#drawer .gpill{justify-self:start;background:#2a3850;color:#c7d5f2;border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;white-space:nowrap;text-align:center}
+#drawer .gpill.live{background:var(--alert);color:#fff;font-weight:800;letter-spacing:.05em;padding:5px 14px}
+#drawer .gmatch{font-weight:700;font-size:16.5px;line-height:1.25}
+#drawer .gsub{color:#c7d5f2;font-size:13px;line-height:1.35;margin-top:2px}
+#drawer .gpcts{text-align:right;line-height:1.35;white-space:nowrap}
+#drawer .gpcts .away{color:var(--accent);font-weight:800;font-size:16px}
+#drawer .gpcts .home{color:#c7d5f2;font-size:13.5px}
+@media(max-width:400px){#drawer .game{grid-template-columns:64px 1fr auto;gap:9px;padding:12px 10px}#drawer .gmatch{font-size:15px}}
 #hamburger{min-width:48px;font-size:20px;padding:0 12px}
 body.drawer-open{overflow:hidden}
 </style></head><body><div id="drawer-backdrop"></div><aside id="drawer" aria-label="Games list"><div class="dhead"><b id="drawer-title">Games</b><button id="drawer-close" aria-label="Close games list">✕</button></div><div class="mut" id="drawer-sub"></div><div id="picker"></div></aside>
@@ -306,17 +320,39 @@ function renderSignals(){
   $("sortmode").value=sortMode; $("sortmode").onchange=ev=>{sortMode=ev.target.value;renderSignals()};
   document.querySelectorAll(".sig-row").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
 }
+const NICK2=["Blue Jackets","Red Wings","Golden Knights","Maple Leafs","Trail Blazers","White Sox","Red Sox","Blue Jays"];
+const nick=name=>{const hit=NICK2.find(n=>name.endsWith(n));return hit||name.split(" ").at(-1)};
+function drawerSub(g){
+  const L=g.live,[a,h]=g.teams;
+  if(L?.state==="in"){
+    let when=L.detail||"";
+    const m=when.match(/^([\d:.]+)\s*-\s*(\d+(?:st|nd|rd|th))$/);
+    if(m)when=`${m[2]} ${sport==="nhl"?"period":sport==="mlb"?"inning":"quarter"} · ${m[1]} left`;
+    else if(sport==="nhl"&&/^End of/.test(when)&&L.period<3)when+=" · intermission";
+    return `${a.code} ${a.score??"—"}-${h.score??"—"} ${h.code}${when?" · "+when:""}`;
+  }
+  if(L?.state==="post")return `Final · ${a.code} ${a.score??"—"}-${h.score??"—"} ${h.code}`;
+  return `${a.code} at ${h.code}`;
+}
+const startPill=g=>g.start?new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit"}).format(new Date(g.start)):"TBA";
 function renderPicker(){
-  $("drawer-title").textContent=`${sport.toUpperCase()} games`; $("drawer-sub").textContent=`${dateLabel(dateKey)} · ${games().filter(g=>gameDateKey(g)===dateKey).length||games().length} games · tap to open`;
+  $("drawer-title").textContent=`${sport.toUpperCase()} games on Kalshi`;
+  $("drawer-sub").textContent=`${dateLabel(dateKey)} · live first`;
   if(!games().length){$("picker").innerHTML=sport==="mlb"?'<div class="card"><b>MLB is off-season.</b> No open Kalshi game markets or ESPN odds right now — this tab will populate automatically when the season approaches (spring 2027).</div>':'<div class="card">No open game markets right now — check back closer to the next slate.</div>';return}
-  let html="",lastDay="";
   const dayGames=games().filter(g=>gameDateKey(g)===dateKey);
-  for(const g of (dayGames.length?dayGames:games())){
-    const day=g.start?ETDAY.format(new Date(g.start)):"Date TBA";
-    if(day!==lastDay){html+=`<div class="day">${day}</div>`;lastDay=day}
-    html+=`<div class="card game ${g.id===selected?"sel":""}" data-id="${g.id}">
-      <div class="row" style="justify-content:space-between"><b>${g.teams.map(t=>t.code+" "+cents(price(t))).join(" @ ")}</b><span class="mut">${fmtT(g.start)}</span></div>
-      ${liveTxt(g)?`<div style="margin:4px 0">${liveTxt(g)}</div>`:""}</div>`;
+  const list=[...(dayGames.length?dayGames:games())].sort((x,y)=>{
+    const rank=g=>g.live?.state==="in"?0:g.live?.state==="post"?2:1;
+    return rank(x)-rank(y)||String(x.start||"").localeCompare(String(y.start||""));
+  });
+  let html=`<div class="phead"><b>${sport.toUpperCase()} games on Kalshi</b><span>${dateLabel(dateKey)} · live first</span></div>`;
+  for(const g of list){
+    const [a,h]=g.teams,live=g.live?.state==="in";
+    html+=`<div class="game ${g.id===selected?"sel":""}" data-id="${g.id}">
+      <span class="gpill${live?" live":""}">${live?"LIVE":startPill(g)}</span>
+      <div><div class="gmatch">${nick(a.name)} @ ${nick(h.name)}</div>
+      <div class="gsub">${drawerSub(g)}</div></div>
+      <div class="gpcts"><div class="away">${a.code} ${pct(price(a))}</div><div class="home">${h.code} ${pct(price(h))}</div></div>
+    </div>`;
   }
   $("picker").innerHTML=html;
   document.querySelectorAll(".game").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
