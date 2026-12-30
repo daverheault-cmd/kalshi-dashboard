@@ -2,21 +2,23 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalshi Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070d1a;--card:#101a2e;--card2:#16233f;--line:#24365c;--text:#eef3ff;--mut:#93a4c3;--acc:#7dd3fc;--gold:#facc15;--cyan:#38bdf8;--warn:#facc15;--bad:#f87171;--good:#4ade80}
+:root{--bg:#0a0e14;--surface:#121922;--surface2:#182130;--card:#121922;--card2:#182130;--line:#232f42;--text:#e8edf4;--dim:#8b98a9;--mut:#8b98a9;--accent:#fdb927;--ice:#4cc3ff;--grass:#46c26a;--alert:#ff5c5c;--good:#3ddc84;--gold:#fdb927;--cyan:#4cc3ff;--warn:#fdb927;--bad:#ff5c5c;--acc:#4cc3ff}
 *{box-sizing:border-box}
 html,body{overflow-x:hidden}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -100px,#13264a 0,var(--bg) 60%);color:var(--text);font:15px/22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
-.wrap{max-width:860px;margin:auto;padding:14px 12px 40px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/22px Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:56rem;margin:auto;padding:calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:.8rem}
 h1{font-size:19px;margin:0;font-weight:700}
-h2{font-size:16px;margin:26px 2px 8px;font-weight:700}
+h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:19px;letter-spacing:.06em;text-transform:uppercase;margin:18px 2px 0;font-weight:700}
 .mut{color:var(--mut);font-size:12.5px;line-height:19px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-button{background:#1b2a4a;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;font-size:14.5px;font-weight:600}
+button{background:var(--surface2);color:var(--text);border:none;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;font-size:14.5px;font-weight:600}
 button.on{background:var(--acc);border-color:var(--acc);color:#082f49;font-weight:800}
 button:disabled{opacity:.35}
-select{background:#1b2a4a;color:var(--text);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;font-size:14.5px;font-weight:700;max-width:46vw}
-.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0;overflow-x:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+select{background:var(--surface2);color:var(--text);border:none;border-radius:999px;min-height:44px;padding:0 10px;font-size:14.5px;font-weight:700;max-width:46vw}
+.card{background:var(--surface);border:none;border-radius:14px;padding:16px;margin:0;overflow-x:auto;box-shadow:none}
 .game{cursor:pointer}.game.sel{border-color:var(--acc);outline:1px solid var(--acc)}
 .sig-row{cursor:pointer}.sig-row.sel td{background:rgba(125,211,252,.15)}
 table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left;white-space:normal}
@@ -25,45 +27,61 @@ a{color:var(--acc);text-decoration:none}
 .chart-wrap{width:100%}
 canvas{width:100%;height:300px;display:block}.legend span{margin-right:14px;font-weight:700}
 @media(min-width:760px){canvas{height:340px}}
-input{background:#0a1428;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;width:64px}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;width:64px}
 .day{color:var(--mut);font-weight:700;margin:16px 0 4px}
 .topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.live-badge{background:#ef4444;color:#fff;font-weight:800;border-radius:10px;padding:9px 12px;letter-spacing:.04em;font-size:13.5px}
+.live-badge{background:var(--alert);color:#fff;font-weight:800;border-radius:10px;padding:9px 12px;letter-spacing:.04em;font-size:13.5px}
 .live-badge.off{background:#334155;color:#cbd5e1}
 .fresh{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;font-size:13px;color:#c7d5f2;flex-wrap:wrap}
-.prog{flex:1;min-width:90px;height:6px;background:#1e2c4d;border-radius:99px;overflow:hidden}
+.prog{flex:1;min-width:90px;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--good);border-radius:99px;transition:width 1s linear}
 .ticker{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut);margin:8px 2px 0;word-break:break-all}
 .datenav{display:flex;align-items:center;gap:12px;margin:10px 0 2px}
 .datenav b{font-size:17px}
 .datenav button{min-width:52px;font-size:18px}
-.scorecard{background:linear-gradient(180deg,#18294d,#101d38);border:1px solid var(--line);border-radius:18px;padding:18px 14px;margin:10px 0;text-align:center}
+.marketcard{text-align:left;margin-top:14px}
+#detail{background:none;border:none;box-shadow:none;padding:0;overflow:visible}
+.scorecard{background:var(--surface);border:none;border-radius:14px;padding:18px 14px;margin:0 0 .8rem;text-align:center;box-shadow:none}
 .scoregrid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 .teamname{font-weight:800;font-size:14px;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bigscore{font-size:64px;line-height:1;font-weight:900}
+.bigscore{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:4.2rem;line-height:1;font-weight:900}
 .clockbox{font-size:19px;font-weight:800;line-height:1.25}
 .highlight{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
 .highlight button{min-width:76px}
-.highlight button.on.gold{background:var(--gold);border-color:var(--gold);color:#422006}
+.highlight button.on.gold{background:var(--accent);border-color:var(--accent);color:#2a1c00}
 .highlight button.on.cyanb{background:var(--cyan);border-color:var(--cyan);color:#082f49}
 .winprob{text-align:center;color:#dbe7ff;margin:6px 0 2px}
 .marketgrid{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:10px;margin:16px 0 6px}
 .mlabel{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#c7d5f2;text-transform:uppercase;line-height:1.3}
-.bigpct{font-size:34px;font-weight:900;line-height:1.1}
+.bigpct{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:2.6rem;font-weight:900;line-height:1.1}
 .gold-t{color:var(--gold)}.cyan-t{color:var(--cyan)}
-.sellbtn{background:rgba(248,113,113,.12);border:2px solid var(--bad);color:#fca5a5;border-radius:14px;min-height:58px;padding:6px 12px;line-height:1.15}
-.buybtn{background:rgba(74,222,128,.14);border:2px solid var(--good);color:#86efac;border-radius:14px;min-height:58px;padding:6px 12px;line-height:1.15}
+.sellbtn{background:rgba(255,92,92,.16);border:none;color:#ffb3b3;border-radius:14px;min-height:58px;padding:6px 12px;line-height:1.15}
+.buybtn{background:var(--grass);border:none;color:#06280f;border-radius:14px;min-height:58px;padding:6px 12px;line-height:1.15}
 .sellbtn b,.buybtn b{font-size:17px}
 .gapbox{text-align:center}.gapbox .g{font-size:27px;font-weight:900}
 .paper-note{text-align:center;margin:12px 4px 4px;font-size:14.5px}
-.takeaway{font-size:17.5px;line-height:1.45;margin:12px 4px 2px}
+.takeaway{font-size:18.5px;font-weight:600;line-height:1.45;margin:12px 4px 2px}
 .detail-table td,.detail-table th{padding:6px 4px}
 @media(max-width:640px){.card{padding:13px}table{font-size:13px}td,th{padding:6px 3px}button{padding:0 11px}
 .bigscore{font-size:52px}.bigpct{font-size:23px}.marketgrid{gap:5px}.sellbtn,.buybtn{padding:5px 7px;min-height:52px}.gapbox .g{font-size:21px}.mlabel{font-size:10px}select{max-width:38vw}.clockbox{font-size:16px}.teamname{font-size:12px}}
+
+.segmented{display:inline-flex;background:var(--surface);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.segmented button{background:transparent;min-height:38px;padding:0 14px}
+.segmented button.on{background:var(--ice);color:#04263b}
+.mlabel,.teamname{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.08em}
+.clockbox{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;letter-spacing:.02em}
+th{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-size:13px}
+#detail .scorecard{background:var(--surface)}
+@media(max-width:560px){
+ #signals th:nth-child(4),#signals td:nth-child(4),#signals th:nth-child(5),#signals td:nth-child(5),
+ #autopicks th:nth-child(4),#autopicks td:nth-child(4),
+ #paper th:nth-child(2),#paper td:nth-child(2){display:none}
+ .bigscore{font-size:3.4rem}.bigpct{font-size:1.9rem}
+}
 </style></head><body><div class="wrap">
 <div class="topbar">
   <span class="live-badge off" id="livebadge">● LIVE</span>
-  <button id="tab-nhl">NHL</button><button id="tab-nfl">NFL</button><button id="tab-nba">NBA</button><button id="tab-mlb">MLB</button>
+  <span class="segmented"><button id="tab-nhl">NHL</button><button id="tab-nfl">NFL</button><button id="tab-nba">NBA</button><button id="tab-mlb">MLB</button></span>
   <select id="gamepick" aria-label="Pick a game"></select>
 </div>
 <div class="row" style="justify-content:flex-end;margin-top:8px">
@@ -101,7 +119,7 @@ const price=t=>(t.bid!=null&&t.ask!=null)?(t.bid+t.ask)/2:(t.last??t.ask??t.bid)
 const cents=v=>v==null?"—":Math.round(v*100)+"¢";
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
-const COLORS=["#facc15","#38bdf8","#4ade80","#f87171","#bc8cff","#39c5cf"];
+const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
 let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,notified=new Map();
 
@@ -326,6 +344,7 @@ function renderDetail(){
        <div><div class="teamname cyan-t">${g.teams[1].code} · ${g.teams[1].name.split(" ").at(-1)}</div><div class="bigscore">${g.teams[1].score??"—"}</div></div>
      </div>
    </div>
+   <div class="scorecard marketcard">
    <div class="highlight"><span>Highlight</span>${g.teams.map((x,i)=>`<button data-persp="${i}" class="${i===persp?"on "+(i===0?"gold":"cyanb"):""}">${x.code}</button>`).join("")}</div>
    <p class="winprob">win probability · both teams charted</p>
    <div class="marketgrid">
@@ -344,6 +363,7 @@ function renderDetail(){
      :g.live?.state==="in"&&sport==="mlb"?'<p class="mut">In-game model: MLB half-inning model deferred until the season (off-season now).</p>'
      :g.live?.state==="in"?'<p class="mut">In-game model unavailable for this game right now (needs live score/clock).</p>'
      :'<p class="mut">In-game model appears here once the game is live — illustrative, not calibrated, not in pick log.</p>'}
+   </div>
    <div class="row" style="margin:10px 0"><label class="mut"><input type="checkbox" id="showmodel" ${showModel?"checked":""} style="width:auto"> both-teams model lines (dashed)</label>
    <span class="mut">Other team: ${g.teams[1-persp].code} ${cents(price(g.teams[1-persp]))} · predicted ${modelTxt(g.teams[1-persp])}</span></div>
    <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
@@ -440,7 +460,7 @@ function drawChart(){
   const bw=Math.round(W*dpr),bh=Math.round(H*dpr);
   if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh}
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,W,H);ctx.fillStyle="#93a4c3";ctx.font="12px sans-serif";
+  ctx.clearRect(0,0,W,H);ctx.fillStyle="#8b98a9";ctx.font="12px sans-serif";
   const note=$("chart-note");
   const all=hist?[...hist.a,...hist.b]:[];
   // Y-axis auto-zoom: scale to the plotted data (both teams' history plus
@@ -466,7 +486,7 @@ function drawChart(){
   if(yMin<=0.5&&0.5<=yMax)ticks.add(0.5);
   for(const v of [...ticks].sort((a,b)=>a-b)){
     const yy=yFor(v);
-    ctx.strokeStyle=v===0.5?"#3b5280":"#24365c";ctx.lineWidth=1;
+    ctx.strokeStyle=v===0.5?"#3b5280":"#232f42";ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-10,yy);ctx.stroke();
     ctx.fillText(Math.round(v*100)+"¢",8,yy+4);
   }
@@ -483,7 +503,7 @@ function drawChart(){
       ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-10,y);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle=COLORS[i];
       ctx.fillText(g.teams[i].code+" model "+pct(est),W-170,y<pad+14?y+16:y-5);
-      ctx.fillStyle="#93a4c3"}
+      ctx.fillStyle="#8b98a9"}
   });
   const tf=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   ctx.fillText(tf.format(t0)+" ET",pad,H-14);ctx.fillText(tf.format(t1)+" ET",W-170,H-14);
@@ -492,7 +512,7 @@ function drawChart(){
   if(chartHoverT!=null){
     const snap=all.reduce((best,p)=>Math.abs(p.t-chartHoverT)<Math.abs(best.t-chartHoverT)?p:best,all[0]);
     const hx=pad+(snap.t-t0)/(t1-t0)*(W-pad-16);
-    ctx.strokeStyle="#eef3ff";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+    ctx.strokeStyle="#e8edf4";ctx.setLineDash([4,4]);ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(hx,pad-10);ctx.lineTo(hx,H-pad);ctx.stroke();ctx.setLineDash([]);
     const lines=[tf.format(snap.t)+" ET"];
     const valsAt=[];
@@ -502,7 +522,7 @@ function drawChart(){
       valsAt[i]=pt.p;
       const x=pad+(pt.t-t0)/(t1-t0)*(W-pad-16),y=yFor(pt.p);
       ctx.fillStyle=COLORS[i];ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fill();
-      ctx.strokeStyle="#0a1428";ctx.lineWidth=1.5;ctx.stroke();
+      ctx.strokeStyle="#0a0e14";ctx.lineWidth=1.5;ctx.stroke();
       const est=showModel?model(g.teams[i])?.p:null;
       lines.push(g.teams[i].code+"  "+cents(pt.p)+"  ("+pct(pt.p)+")"+
         (est!=null?"  model "+pct(est)+"  gap "+((est-pt.p)>=0?"+":"")+((est-pt.p)*100).toFixed(1)+"pp":""));
@@ -512,11 +532,11 @@ function drawChart(){
     ctx.font="12px sans-serif";
     const tw=Math.max(...lines.map(t=>ctx.measureText(t).width))+16,th=lines.length*16+10;
     const tx=hx+12+tw>W-8?Math.max(pad,hx-tw-12):hx+12,ty=pad-6;
-    ctx.fillStyle="rgba(13,17,23,.94)";ctx.strokeStyle="#24365c";ctx.lineWidth=1;
+    ctx.fillStyle="rgba(13,17,23,.94)";ctx.strokeStyle="#232f42";ctx.lineWidth=1;
     ctx.beginPath();ctx.roundRect(tx,ty,tw,th,6);ctx.fill();ctx.stroke();
-    lines.forEach((t,i)=>{ctx.fillStyle=i===0?"#93a4c3":(i<=2?COLORS[i-1]:"#eef3ff");
+    lines.forEach((t,i)=>{ctx.fillStyle=i===0?"#8b98a9":(i<=2?COLORS[i-1]:"#e8edf4");
       ctx.fillText(t,tx+8,ty+18+i*16)});
-    ctx.fillStyle="#93a4c3";
+    ctx.fillStyle="#8b98a9";
   }
   if(note){let s=`Both teams, ${range}. Tap/hover/drag chart for values at a time (double-click clears). Y-axis zoomed to ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed = model (shrunk de-vigged estimate), both teams.`;
     if(hist.predictor)s+=` ESPN Matchup Predictor: ${g.teams[0].code} ${pct(hist.predictor.away)} / ${g.teams[1].code} ${pct(hist.predictor.home)}.`;
@@ -615,7 +635,7 @@ function drawDepth(){
   const dpr=Math.min(window.devicePixelRatio||1,2),W=c.clientWidth||860,H=c.clientHeight||260,pad=48;
   if(c.width!==Math.round(W*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  ctx.fillStyle="#93a4c3";ctx.font="12px sans-serif";
+  ctx.fillStyle="#8b98a9";ctx.font="12px sans-serif";
   const side=bookSide();
   const stale=bookAt&&Date.now()-bookAt>15000;
   const {lo,hi,mid}=depthRange(); // compute range BEFORE note/walls use lo/hi/mid
@@ -628,17 +648,17 @@ function drawDepth(){
   const bCum=cum(bids),aCum=cum(asks);
   const maxQ=Math.max(1,...bCum.filter(([p])=>p>=lo).map(x=>x[1]),...aCum.filter(([p])=>p<=hi).map(x=>x[1]));
   const xFor=p=>pad+(p-lo)/(hi-lo)*(W-pad-16),yFor=q=>H-34-(Math.log10(1+q)/Math.log10(1+maxQ))*(H-70); // log scale
-  ctx.strokeStyle="#24365c";ctx.beginPath();ctx.moveTo(pad,H-34);ctx.lineTo(W-16,H-34);ctx.stroke();
+  ctx.strokeStyle="#232f42";ctx.beginPath();ctx.moveTo(pad,H-34);ctx.lineTo(W-16,H-34);ctx.stroke();
   const wall=(pts,color)=>{const vis=pts.filter(([p])=>p>=lo&&p<=hi);if(!vis.length)return;
     ctx.strokeStyle=color;ctx.fillStyle=color+"33";ctx.lineWidth=2;ctx.beginPath();
     // Step path: cumulative depth is flat between levels, jumps at a level.
     ctx.moveTo(xFor(vis[0][0]),H-34);let prevY=H-34;
     for(const[p,q]of vis){const x=xFor(p),y=yFor(q);ctx.lineTo(x,prevY);ctx.lineTo(x,y);prevY=y}
     ctx.lineTo(xFor(vis.at(-1)[0]),H-34);ctx.closePath();ctx.fill();ctx.stroke()};
-  wall([...bCum].reverse(),"#4ade80"); wall(aCum,"#f87171");
-  ctx.fillStyle="#4ade80";ctx.fillText("bids (cumulative)",pad,20);
-  ctx.fillStyle="#f87171";ctx.fillText("asks (cumulative)",pad+150,20);
-  ctx.fillStyle="#93a4c3";
+  wall([...bCum].reverse(),"#3ddc84"); wall(aCum,"#ff5c5c");
+  ctx.fillStyle="#3ddc84";ctx.fillText("bids (cumulative)",pad,20);
+  ctx.fillStyle="#ff5c5c";ctx.fillText("asks (cumulative)",pad+150,20);
+  ctx.fillStyle="#8b98a9";
   ctx.fillText(Math.round(lo*100)+"¢",pad,H-14);ctx.fillText("mid "+Math.round(mid*100)+"¢",W/2-24,H-14);
   ctx.fillText(Math.round(hi*100)+"¢",W-60,H-14);
   ctx.fillText(Math.round(maxQ).toLocaleString()+" contracts (log scale)",pad,36);
@@ -646,17 +666,17 @@ function drawDepth(){
     const hx=xFor(depthHover);
     const cumBid=bids.filter(([p])=>p>=depthHover).reduce((a,[,q])=>a+q,0);
     const cumAsk=asks.filter(([p])=>p<=depthHover).reduce((a,[,q])=>a+q,0);
-    ctx.strokeStyle="#eef3ff";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+    ctx.strokeStyle="#e8edf4";ctx.setLineDash([4,4]);ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(hx,44);ctx.lineTo(hx,H-34);ctx.stroke();ctx.setLineDash([]);
     const lines=[Math.round(depthHover*100)+"¢  "+g.teams[persp].code+" Yes",
       "cum bids ≥ price: "+Math.round(cumBid).toLocaleString(),
       "cum asks ≤ price: "+Math.round(cumAsk).toLocaleString()];
     ctx.font="12px sans-serif";const tw=Math.max(...lines.map(t=>ctx.measureText(t).width))+16;
     const tx=Math.min(W-tw-8,Math.max(pad,hx+10)),ty=48;
-    ctx.fillStyle="rgba(13,17,23,.92)";ctx.strokeStyle="#24365c";
+    ctx.fillStyle="rgba(13,17,23,.92)";ctx.strokeStyle="#232f42";
     ctx.beginPath();ctx.roundRect(tx,ty,tw,58,6);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#eef3ff";lines.forEach((t,i)=>ctx.fillText(t,tx+8,ty+18+i*16));
-    ctx.fillStyle="#93a4c3"}
+    ctx.fillStyle="#e8edf4";lines.forEach((t,i)=>ctx.fillText(t,tx+8,ty+18+i*16));
+    ctx.fillStyle="#8b98a9"}
   const bs=$("bookstats"); if(bs){const top=(arr)=>arr.slice(0,6).map(([p,q])=>Math.round(p*100)+"¢×"+Math.round(q).toLocaleString()).join(" · ")||"—";
     bs.innerHTML=`<p class="mut">Best bid ${cents(bids[0]?.[0])} · best ask ${cents(asks[0]?.[0])} · spread ${bids[0]&&asks[0]?Math.round((asks[0][0]-bids[0][0])*100)+"¢":"—"}<br>Top bid levels: ${top(bids)}<br>Top ask levels: ${top(asks)}</p>`}
 }
