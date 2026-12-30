@@ -34,7 +34,7 @@ input{background:var(--bg);color:var(--text);border:1px solid var(--line);border
 .live-badge.off{background:#334155;color:#cbd5e1}
 .fresh{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;font-size:13px;color:#c7d5f2;flex-wrap:wrap}
 .prog{flex:1;min-width:90px;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
-.prog i{display:block;height:100%;background:var(--good);border-radius:99px;transition:width 1s linear}
+.prog i{display:block;height:100%;background:var(--good);border-radius:99px;transition:width .25s linear}
 .ticker{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut);margin:8px 2px 0;word-break:break-all}
 .datenav{display:flex;align-items:center;gap:12px;margin:10px 0 2px}
 .datenav b{font-size:17px}
@@ -146,7 +146,7 @@ const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
-let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,notified=new Map();
+let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,cycleMs=60000,pausedRemaining=null,notified=new Map();
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
 // Match-prediction model (skill: match-prediction). No independent ratings
@@ -290,8 +290,8 @@ async function load(){
     $("status").textContent=`${sport.toUpperCase()} · ${games().length} open games`+(err?` · error: ${err}`:"");
     if(!selected||!findGame(selected)) selected=games()[0]?.id||null;
     renderAll();
-    boardBackoff=0;nextRefresh=Date.now()+60000; if(selected){loadHistory();loadBook()}
-  }catch(e){boardBackoff=Math.min(60,boardBackoff?boardBackoff*2:15);nextRefresh=Date.now()+boardBackoff*1000;
+    boardBackoff=0;cycleMs=60000;nextRefresh=Date.now()+cycleMs; if(selected){loadHistory();loadBook()}
+  }catch(e){boardBackoff=Math.min(60,boardBackoff?boardBackoff*2:15);cycleMs=boardBackoff*1000;nextRefresh=Date.now()+cycleMs;
     $("status").textContent="Couldn't load data: "+e.message+" — showing last-good data, retry in "+boardBackoff+"s (backoff 15/30/60)."}
   boardFlight=false;
 }
@@ -661,8 +661,8 @@ $("gamepick").onchange=ev=>selectGame(ev.target.value);
 function stepDate(dir){const dates=slateDates(),i=dates.indexOf(dateKey),n=dates[i+dir];if(!n)return;
   dateKey=n;const first=games().find(g=>gameDateKey(g)===n);if(first)selectGame(first.id);else renderAll()}
 $("dateprev").onclick=()=>stepDate(-1); $("datenext").onclick=()=>stepDate(1);
-$("refresh").onclick=()=>{paused=false;$("pause").textContent="⏸ Pause";load();loadBook()};
-$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶ Resume":"⏸ Pause"};
+$("refresh").onclick=()=>{paused=false;pausedRemaining=null;$("pause").textContent="⏸ Pause";cycleMs=60000;nextRefresh=Date.now()+cycleMs;load();loadBook()};
+$("pause").onclick=()=>{if(!paused){paused=true;pausedRemaining=Math.max(0,nextRefresh-Date.now())}else{paused=false;nextRefresh=Date.now()+(pausedRemaining??cycleMs);pausedRemaining=null}$("pause").textContent=paused?"▶ Resume":"⏸ Pause"};
 let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{drawChart();drawDepth()},150)});
 async function loadBook(){
   const g=findGame(selected); if(!g||bookFlight||paused)return; bookFlight=true;
@@ -749,10 +749,13 @@ function renderTrades(){
   <table><tr><th>Time (ET)</th><th>Team Yes</th><th>Price</th><th>Contracts</th><th>$ size</th><th>Taker</th></tr>
   ${rows.map(t=>`<tr><td>${fmtT(t.t)}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td></tr>`).join("")}</table>`;
 }
-load(); setInterval(load,60000); setInterval(loadBook,5000);
-setInterval(()=>{const s=Math.max(0,Math.round((nextRefresh-Date.now())/1000));
-  const ago=boardAt?Math.max(0,Math.round((Date.now()-boardAt)/1000)):null;
-  $("fresh").textContent=paused?"Paused — Resume or Refresh.":`updated ${ago==null?"—":ago+"s ago"} · next refresh in ${s}s`;
-  const total=boardBackoff?boardBackoff:60;
-  $("progfill").style.width=(paused?0:Math.min(100,Math.max(0,(1-s/total)*100)))+"%";},1000);
+load(); setInterval(loadBook,5000);
+setInterval(()=>{const now=Date.now();
+  if(!paused&&now>=nextRefresh&&!boardFlight){nextRefresh=now+cycleMs;load()}
+  const remainMs=paused?(pausedRemaining??0):Math.max(0,nextRefresh-now);
+  const s=Math.ceil(remainMs/1000);
+  const ago=boardAt?Math.max(0,Math.round((now-boardAt)/1000)):null;
+  $("fresh").textContent=paused?`Paused · updated ${ago==null?"—":ago+"s ago"} · resume in ${s}s`:`updated ${ago==null?"—":ago+"s ago"} · next refresh in ${s}s`;
+  $("progfill").style.width=Math.min(100,Math.max(0,(1-remainMs/cycleMs)*100))+"%";
+  $("progfill").style.background=paused?"var(--accent)":"var(--good)";},250);
 </script></body></html>
