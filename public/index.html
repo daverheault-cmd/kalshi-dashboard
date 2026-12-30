@@ -145,7 +145,7 @@ const cents=v=>v==null?"—":Math.round(v*100)+"¢";
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
-let board=null,autoPicks=[],sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
+let board=null,autoPicks=[],sport="nhl",selected=null,range="6H",hist=null,threshold=0.03;
 let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,cycleMs=60000,pausedRemaining=null,notified=new Map();
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
