@@ -27,6 +27,8 @@ canvas{width:100%;height:300px;display:block}.legend span{margin-right:16px;font
 @media (min-width:760px){.chart-wrap{max-width:860px}canvas{height:360px}}
 input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:64px}
 .day{color:var(--mut);font-weight:600;margin:16px 0 4px}
+.detail-table td,.detail-table th{padding:6px 4px}
+@media(max-width:640px){.card{padding:12px}table{font-size:13px}td,th{padding:6px 3px}button{padding:0 10px}}
 </style></head><body><div class="wrap">
 <div class="row" style="justify-content:space-between">
   <h1>David's Kalshi Dashboard</h1>
@@ -243,15 +245,15 @@ function renderDetail(){
    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${g.teams.map(t=>t.name).join(" @ ")}</b>
    <span class="mut">${fmtT(g.start)}${g.estimateProvider?" · estimate: "+g.estimateProvider+" via ESPN":" · no estimate yet"}</span></div>
    ${liveTxt(g)?`<div style="margin:6px 0;font-size:16px">${liveTxt(g)}</div>`:""}
-   <table><tr><th>Team</th><th>Price</th><th>Predicted ±unc. (pregame)</th><th>In-game (illustrative)</th><th>Model−market</th><th>Edge</th><th></th></tr>
-   ${g.teams.map((t,i)=>{const ig=inGame(g);return `<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td><b>${cents(price(t))}</b></td><td>${modelTxt(t)}</td><td>${ig?"<b>"+pct(ig.p[i])+"</b>":'<span class="mut">—</span>'}</td><td class="${model(t)&&t.ask!=null?(model(t).p-t.ask>0?"pos":"neg"):""}">${model(t)&&t.ask!=null?((model(t).p-t.ask)*100).toFixed(1)+"%":"—"}</td><td class="${(edge(t)??0)>0?"pos":"neg"}">${edge(t)==null?"—":(edge(t)*100).toFixed(1)+"%"}</td>
-     <td><button data-paper="${i}">Paper buy @ ask</button> <button data-sell="${i}">Paper sell @ bid</button></td></tr>`}).join("")}</table>
+   <table class="detail-table"><tr><th>Team</th><th>Price</th><th>Predicted ±unc. (pregame)</th><th>In-game (illustrative)</th></tr>
+   ${g.teams.map((t,i)=>{const ig=inGame(g);return `<tr><td><span style="color:${COLORS[i]}">●</span> <b>${t.code}</b> ${t.name}</td><td><b>${cents(price(t))}</b></td><td>${modelTxt(t)}</td><td>${ig?"<b>"+pct(ig.p[i])+"</b>":'<span class="mut">—</span>'}</td></tr>`}).join("")}</table>
    ${(()=>{const ig=inGame(g);
      if(ig)return `<p class="mut" style="margin:6px 0"><b>In-game model — illustrative, not calibrated, not in pick log.</b> Prior ${pct(ig.prior)} for ${g.teams[0].code} (${ig.priorSource}, clamped 3–97%). ${ig.note}. Never feeds auto-picks; paper-only, not advice.</p>`;
      if(g.live?.state==="in"&&sport==="mlb")return '<p class="mut">In-game model: MLB half-inning model deferred until the season (off-season now).</p>';
      if(g.live?.state==="in")return '<p class="mut">In-game model unavailable for this game right now (needs live score/clock).</p>';
      return '<p class="mut">In-game model appears here once the game is live — illustrative, not calibrated, not in pick log.</p>'})()}
    <div class="row" style="margin:10px 0"><span class="mut">Perspective (away % default; home = 100 − away):</span>${g.teams.map((t,i)=>`<button data-persp="${i}" class="${i===persp?"on":""}">${i===0?"AWAY":"HOME"} ${t.code}</button>`).join("")}
+   <span class="mut">Paper trades:</span>${g.teams.map((t,i)=>`<span class="row" style="gap:4px"><b>${t.code}</b><button data-paper="${i}">Paper buy @ ask</button><button data-sell="${i}">Paper sell @ bid</button></span>`).join("")}
    <label class="mut">Paper stake $<input id="stake" type="number" min="1" value="${stake}"></label>
    <label class="mut"><input type="checkbox" id="showmodel" ${showModel?"checked":""} style="width:auto"> both-teams model lines (dashed)</label></div>
    <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
@@ -522,12 +524,12 @@ function drawDepth(){
   ctx.fillStyle="#8b949e";ctx.font="12px sans-serif";
   const side=bookSide();
   const stale=bookAt&&Date.now()-bookAt>15000;
+  const {lo,hi,mid}=depthRange(); // compute range BEFORE note/walls use lo/hi/mid
   if(note)note.textContent=!book?("Loading book…"+(bookErr?" "+bookErr:"")):
-    `${g.teams[persp].code} Yes · window ${Math.round(depthRange().lo*100)}–${Math.round(depthRange().hi*100)}¢ (wheel/pinch to zoom, drag to pan, hover/tap for values, double-click = Near) · updated ${fmtT(new Date(bookAt).toISOString())}${stale||bookErr?" · STALE"+(bookErr?": "+bookErr:""):""} · refreshes every 5s, selected game only`;
+    `${g.teams[persp].code} Yes · window ${Math.round(lo*100)}–${Math.round(hi*100)}¢ (wheel/pinch to zoom, drag to pan, hover/tap for values, double-click = Near) · updated ${fmtT(new Date(bookAt).toISOString())}${stale||bookErr?" · STALE"+(bookErr?": "+bookErr:""):""} · refreshes every 5s, selected game only`;
   if(!side){ctx.fillText("Order book unavailable.",pad,40);return}
   const bids=[...side.yesBids].sort((x,y)=>y[0]-x[0]); // best first
   const asks=side.noBids.map(([p,q])=>[1-p,q]).sort((x,y)=>x[0]-y[0]);
-  const {lo,hi,mid}=depthRange();
   const cum=(arr)=>{let s=0;return arr.map(([p,q])=>[p,s+=q])};
   const bCum=cum(bids),aCum=cum(asks);
   const maxQ=Math.max(1,...bCum.filter(([p])=>p>=lo).map(x=>x[1]),...aCum.filter(([p])=>p<=hi).map(x=>x[1]));
