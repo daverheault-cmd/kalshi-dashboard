@@ -68,7 +68,7 @@ const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#58a6ff","#f85149","#2ea043","#d29922","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="7D",hist=null,threshold=0.03;
-let paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",nextRefresh=Date.now()+60000,notified=new Map();
+let paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+60000,notified=new Map();
 
 function edge(t){return (t.estimate==null||t.ask==null)?null:t.estimate-t.ask-fee(t.ask)}
 // Match-prediction model (skill: match-prediction). No independent ratings
@@ -169,7 +169,7 @@ function findGame(id){return games().find(g=>g.id===id)}
 // Shared by games-list entries and signal rows: select the game, refresh
 // both sections' selected highlights, redraw detail/chart, scroll to it.
 function selectGame(id){
-  selected=id; persp=0; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(); loadBook();
+  selected=id; persp=0; chartHoverT=null; book=null; depthCenter=null; depthHover=null; depthMode="near"; depthWindow=0.30; renderSignals(); renderPicker(); renderDetail(); loadHistory(); loadBook();
   $("detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -257,7 +257,7 @@ function renderDetail(){
    <div class="row" style="margin:10px 0">${["1H","6H","24H","7D","14D"].map(r=>`<button data-range="${r}" class="${r===range?"on":""}">${r}</button>`).join("")}
    <span class="legend">${g.teams.map((t,i)=>`<span style="color:${COLORS[i]}">— ${t.code} Kalshi</span>`).join("")}
    ${sport==="nfl"?'<span class="mut">ESPN Predictor shown in chart note</span>':""}</span></div>
-   <div class="chart-wrap"><canvas id="chart" width="860" height="360"></canvas></div>
+   <div class="chart-wrap"><canvas id="chart" width="860" height="360" style="touch-action:pan-y;cursor:crosshair"></canvas></div>
    <p class="mut" id="chart-note">Loading price history…</p>
    <h3 style="margin:16px 0 4px">Order book — <span id="book-team">${g.teams[persp].code}</span> Yes depth</h3>
    <div class="row"><button data-zoom="near">Near (mid ±15¢)</button><button data-zoom="full">Full</button><button data-zoom="in">Zoom in</button><button data-zoom="out">Zoom out</button><span class="mut" id="book-note">Loading book… (refreshes every 5s for selected game)</span></div>
@@ -312,6 +312,24 @@ function renderDetail(){
     dc.addEventListener("pointerup",endPtr);dc.addEventListener("pointercancel",endPtr);
     dc.addEventListener("pointerleave",endPtr);
     dc.addEventListener("dblclick",()=>{depthWindow=0.30;depthCenter=null;depthMode="near";renderDetail()});
+  }
+  const cc=$("chart");
+  if(cc){
+    const timeAt=clientX=>{const r=cc.getBoundingClientRect(),pad=44;
+      if(!hist)return null;const all=[...hist.a,...hist.b];if(!all.length)return null;
+      const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t),t0+1);
+      const f=Math.min(1,Math.max(0,(clientX-r.left-pad)/(r.width-pad-16)));
+      return t0+f*(t1-t0)};
+    let scrub=false;
+    cc.addEventListener("pointerdown",ev=>{scrub=true;cc.setPointerCapture?.(ev.pointerId);
+      chartHoverT=timeAt(ev.clientX);drawChart()});
+    cc.addEventListener("pointermove",ev=>{
+      if(ev.pointerType==="mouse"||scrub){chartHoverT=timeAt(ev.clientX);drawChart()}});
+    const endScrub=ev=>{scrub=false;
+      if(ev.pointerType==="mouse"&&ev.type==="pointerleave"){chartHoverT=null;drawChart()}};
+    cc.addEventListener("pointerup",endScrub);cc.addEventListener("pointercancel",endScrub);
+    cc.addEventListener("pointerleave",endScrub);
+    cc.addEventListener("dblclick",()=>{chartHoverT=null;drawChart()});
   }
   drawChart(); drawDepth(); renderTrades();
 }
@@ -377,7 +395,38 @@ function drawChart(){
   });
   const tf=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   ctx.fillText(tf.format(t0)+" ET",pad,H-14);ctx.fillText(tf.format(t1)+" ET",W-170,H-14);
-  if(note){let s=`Both teams, ${range}. Y-axis zoomed to ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed = model (shrunk de-vigged estimate), both teams.`;
+  // Interactive crosshair: tap/hover/drag scrubs time; values snap to each
+  // team's nearest actual history point (no interpolation invented).
+  if(chartHoverT!=null){
+    const snap=all.reduce((best,p)=>Math.abs(p.t-chartHoverT)<Math.abs(best.t-chartHoverT)?p:best,all[0]);
+    const hx=pad+(snap.t-t0)/(t1-t0)*(W-pad-16);
+    ctx.strokeStyle="#e6edf3";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(hx,pad-10);ctx.lineTo(hx,H-pad);ctx.stroke();ctx.setLineDash([]);
+    const lines=[tf.format(snap.t)+" ET"];
+    const valsAt=[];
+    [hist.a,hist.b].forEach((pts,i)=>{
+      if(!pts.length){lines.push(g.teams[i].code+" — no data");return}
+      const pt=pts.reduce((best,p)=>Math.abs(p.t-snap.t)<Math.abs(best.t-snap.t)?p:best,pts[0]);
+      valsAt[i]=pt.p;
+      const x=pad+(pt.t-t0)/(t1-t0)*(W-pad-16),y=yFor(pt.p);
+      ctx.fillStyle=COLORS[i];ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fill();
+      ctx.strokeStyle="#0d1117";ctx.lineWidth=1.5;ctx.stroke();
+      const est=showModel?model(g.teams[i])?.p:null;
+      lines.push(g.teams[i].code+"  "+cents(pt.p)+"  ("+pct(pt.p)+")"+
+        (est!=null?"  model "+pct(est)+"  gap "+((est-pt.p)>=0?"+":"")+((est-pt.p)*100).toFixed(1)+"pp":""));
+    });
+    if(valsAt[0]!=null&&valsAt[1]!=null)
+      lines.push("gap "+g.teams[0].code+"−"+g.teams[1].code+"  "+((valsAt[0]-valsAt[1])>=0?"+":"")+((valsAt[0]-valsAt[1])*100).toFixed(1)+"pp");
+    ctx.font="12px sans-serif";
+    const tw=Math.max(...lines.map(t=>ctx.measureText(t).width))+16,th=lines.length*16+10;
+    const tx=hx+12+tw>W-8?Math.max(pad,hx-tw-12):hx+12,ty=pad-6;
+    ctx.fillStyle="rgba(13,17,23,.94)";ctx.strokeStyle="#30363d";ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(tx,ty,tw,th,6);ctx.fill();ctx.stroke();
+    lines.forEach((t,i)=>{ctx.fillStyle=i===0?"#8b949e":(i<=2?COLORS[i-1]:"#e6edf3");
+      ctx.fillText(t,tx+8,ty+18+i*16)});
+    ctx.fillStyle="#8b949e";
+  }
+  if(note){let s=`Both teams, ${range}. Tap/hover/drag chart for values at a time (double-click clears). Y-axis zoomed to ${Math.round(yMin*100)}¢–${Math.round(yMax*100)}¢. Dashed = model (shrunk de-vigged estimate), both teams.`;
     if(hist.predictor)s+=` ESPN Matchup Predictor: ${g.teams[0].code} ${pct(hist.predictor.away)} / ${g.teams[1].code} ${pct(hist.predictor.home)}.`;
     else if(sport==="nhl")s+=" ESPN publishes no Matchup Predictor for NHL.";
     note.textContent=s}
@@ -474,7 +523,7 @@ function drawDepth(){
   const side=bookSide();
   const stale=bookAt&&Date.now()-bookAt>15000;
   if(note)note.textContent=!book?("Loading book…"+(bookErr?" "+bookErr:"")):
-    `${g.teams[persp].code} Yes · window ${Math.round(lo*100)}–${Math.round(hi*100)}¢ (wheel/pinch to zoom, drag to pan, hover/tap for values, double-click = Near) · updated ${fmtT(new Date(bookAt).toISOString())}${stale||bookErr?" · STALE"+(bookErr?": "+bookErr:""):""} · refreshes every 5s, selected game only`;
+    `${g.teams[persp].code} Yes · window ${Math.round(depthRange().lo*100)}–${Math.round(depthRange().hi*100)}¢ (wheel/pinch to zoom, drag to pan, hover/tap for values, double-click = Near) · updated ${fmtT(new Date(bookAt).toISOString())}${stale||bookErr?" · STALE"+(bookErr?": "+bookErr:""):""} · refreshes every 5s, selected game only`;
   if(!side){ctx.fillText("Order book unavailable.",pad,40);return}
   const bids=[...side.yesBids].sort((x,y)=>y[0]-x[0]); // best first
   const asks=side.noBids.map(([p,q])=>[1-p,q]).sort((x,y)=>x[0]-y[0]);
