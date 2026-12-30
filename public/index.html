@@ -59,6 +59,12 @@ input{background:var(--bg);color:var(--text);border:1px solid var(--line);border
 .buybtn{background:var(--grass);border:none;color:#06280f;border-radius:14px;min-height:58px;padding:6px 12px;line-height:1.15}
 .sellbtn b,.buybtn b{font-size:17px}
 .gapbox{text-align:center}.gapbox .g{font-size:27px;font-weight:900}
+.dualgrid{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;margin:16px 0 6px;align-items:start}
+.teamcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.teamcol.right{text-align:right}
+.teamcol .buybtn,.teamcol .sellbtn{width:100%}
+.vsbox{align-self:center;text-align:center;color:var(--dim);font-weight:800}
+@media(max-width:640px){.dualgrid{gap:7px}.teamcol .bigpct{font-size:26px}}
 .paper-note{text-align:center;margin:12px 4px 4px;font-size:14.5px}
 .takeaway{font-size:18.5px;font-weight:600;line-height:1.45;margin:12px 4px 2px}
 .detail-table td,.detail-table th{padding:6px 4px}
@@ -412,18 +418,20 @@ function renderDetail(){
      </div>
    </div>
    <div class="scorecard marketcard">
-   <div class="highlight"><span>Highlight</span>${g.teams.map((x,i)=>`<button data-persp="${i}" class="${i===persp?"on "+(i===0?"gold":"cyanb"):""}">${x.code}</button>`).join("")}</div>
+   <div class="highlight"><span>Highlight (chart / order book)</span>${g.teams.map((x,i)=>`<button data-persp="${i}" class="${i===persp?"on "+(i===0?"gold":"cyanb"):""}">${x.code}</button>`).join("")}</div>
    <p class="winprob">win probability · both teams charted</p>
-   <div class="marketgrid">
-     <div><div class="mlabel">Kalshi<br>Market</div><div class="bigpct ${persp===0?"gold-t":"cyan-t"}">${pct(mkt)}</div>
-       <div class="mut">${t.bid!=null?(t.bid*100).toFixed(1)+"¢ bid /":""} ${t.ask!=null?(t.ask*100).toFixed(1)+"¢ ask ·":""}<br>last ${t.last!=null?(t.last*100).toFixed(1)+"¢":"—"}</div></div>
-     <button class="sellbtn" data-sell="${persp}">SELL<br><b>${cents(t.bid)}</b></button>
-     <div class="gapbox"><div class="mlabel">Gap</div><div class="g" style="color:${gap==null?"var(--mut)":gap>0?"var(--bad)":"var(--good)"}">${gap==null?"—":(gap>=0?"+":"−")+Math.abs(gap*100).toFixed(1)}</div><div class="mut">percentage<br>points</div></div>
-     <button class="buybtn" data-paper="${persp}">BUY<br><b>${cents(t.ask)}</b></button>
-     <div style="text-align:right"><div class="mlabel">Model<br>Estimate</div><div class="bigpct ${persp===0?"gold-t":"cyan-t"}">${mEst==null?"—":pct(mEst)}</div>
-       <div class="mut">${ig?`score + clock,<br>${pct(persp===0?ig.prior:1-ig.prior)} prior`:model(t)?`pregame ±${(model(t).u*100).toFixed(0)}%<br>${g.estimateProvider||"estimate"} de-vigged`:"NO ESTIMATE<br>yet"}</div></div>
-   </div>
-   <p class="paper-note"><b class="gold-t">Paper trading — no real orders.</b> Sell fades the ${t.code} at the bid, Buy backs them at the ask.
+   <div class="dualgrid">${g.teams.map((tm,i)=>{
+     const mk=price(tm), me=ig?ig.p[i]:(model(tm)?.p??null), gp=(mk!=null&&me!=null)?mk-me:null;
+     return `<div class="teamcol${i===1?" right":""}">
+       <div class="mlabel ${i===0?"gold-t":"cyan-t"}">${tm.code} · ${tm.name}</div>
+       <div><div class="mlabel">Kalshi Market</div><div class="bigpct ${i===0?"gold-t":"cyan-t"}">${pct(mk)}</div>
+       <div class="mut">${tm.bid!=null?(tm.bid*100).toFixed(1)+"¢ bid /":""} ${tm.ask!=null?(tm.ask*100).toFixed(1)+"¢ ask ·":""} last ${tm.last!=null?(tm.last*100).toFixed(1)+"¢":"—"}</div></div>
+       <div><div class="mlabel">Model Estimate</div><div class="bigpct ${i===0?"gold-t":"cyan-t"}" style="font-size:1.7rem">${me==null?"—":pct(me)}</div>
+       <div class="mut">${ig?`score + clock, ${pct(i===0?ig.prior:1-ig.prior)} prior`:model(tm)?`pregame ±${(model(tm).u*100).toFixed(0)}% · ${g.estimateProvider||"estimate"} de-vigged`:"NO ESTIMATE yet"}<br>Gap <b style="color:${gp==null?"var(--mut)":gp>0?"var(--bad)":"var(--good)"}">${gp==null?"—":(gp>=0?"+":"−")+Math.abs(gp*100).toFixed(1)+" pp"}</b></div></div>
+       <button class="buybtn" data-paper="${i}">BUY ${tm.code}<br><b>${cents(tm.ask)}</b></button>
+       <button class="sellbtn" data-sell="${i}">SELL ${tm.code}<br><b>${cents(tm.bid)}</b></button>
+     </div>`}).join('<div class="vsbox">vs</div>')}</div>
+   <p class="paper-note"><b class="gold-t">Paper trading — no real orders.</b> Sell fades a team at its bid, Buy backs it at its ask — all four prices shown, no toggling.
      <label class="mut">Stake $<input id="stake" type="number" min="1" value="${stake}"></label></p>
    <p class="takeaway">${takeaway}</p>
    ${ig?`<p class="mut" style="margin:6px 2px"><b>In-game model — illustrative, not calibrated, not in pick log.</b> Prior ${pct(ig.prior)} for ${g.teams[0].code} (${ig.priorSource}, clamped 3–97%). ${ig.note}. Never feeds auto-picks.</p>`
