@@ -154,9 +154,10 @@ const fee=p=>p==null?0:0.07*p*(1-p); // Kalshi taker fee estimate per contract
 const COLORS=["#fdb927","#4cc3ff","#3ddc84","#ff5c5c","#bc8cff","#39c5cf"];
 let board=null,autoPicks=[],sport="nhl",selected=null,range="6H",hist=null,threshold=0.03;
 let settings={};try{settings=JSON.parse(localStorage.getItem("kalshi-settings")||"{}")}catch{}
-const saveSettings=()=>{try{localStorage.setItem("kalshi-settings",JSON.stringify({threshold,gapThr,fastThr,spreadMax,sortMode,stake,depthScale,tradeMin}))}catch{}};
-let gapThr=settings.gapThr??0.05,fastThr=settings.fastThr??0.05,spreadMax=settings.spreadMax??0.10,depthScale=settings.depthScale||"log",tradeMin=settings.tradeMin??0;
+const saveSettings=()=>{try{localStorage.setItem("kalshi-settings",JSON.stringify({threshold,gapThr,fastThr,spreadMax,sortMode,stake,depthScale,tradeMinContracts:tradeMin}))}catch{}};
+let gapThr=settings.gapThr??0.05,fastThr=settings.fastThr??0.05,spreadMax=settings.spreadMax??0.10,depthScale=settings.depthScale||"log",tradeMin=settings.tradeMinContracts??500; // contracts; old tradeMin was dollars, intentionally not migrated
 if(settings.threshold!=null)threshold=settings.threshold;
+let tradeMinDraft=null;
 let priceHist=new Map(),dateManual=false;
 let boardAt=0,dateKey=null,paused=false,boardFlight=false,bookFlight=false,boardBackoff=0,bookBackoff=0,stake=25;let persp=0,showModel=true,sortMode="edge",book=null,bookAt=0,bookErr="",depthWindow=0.30,depthCenter=null,depthHover=null,depthMode="near",chartHoverT=null,nextRefresh=Date.now()+5000,cycleMs=5000,picksAt=0,slowAt=0,histKey="",histAt=0,newsSig="",bookNextAt=0,pausedRemaining=null,notified=new Map();
 if(settings.sortMode)sortMode=settings.sortMode; if(settings.stake)stake=settings.stake;
@@ -873,8 +874,7 @@ function renderTrades(){
   if(!all.length){el.innerHTML='<span class="mut">No trades yet on either market.</span>';return}
   const sorted=[...all].sort((x,y)=>x.dollars-y.dollars);
   const thresh=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.90))].dollars;
-  const effThresh=Math.max(thresh,tradeMin||0);
-  const large=all.filter(t=>t.dollars>=effThresh);
+  const large=all.filter(t=>t.dollars>=thresh&&(t.count||0)>=(tradeMin||0));
   const flow=large.reduce((a,t)=>a+(t.taker==="yes"?t.dollars:-t.dollars),0);
   const flowTot=large.reduce((a,t)=>a+t.dollars,0)||1, lean=flow/flowTot;
   const rows=[...large].sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,15);
@@ -885,11 +885,15 @@ function renderTrades(){
     const head=d&&key!==lastDay?`<tr class="dategroup"><td colspan="8">${ETDAY.format(d)}</td></tr>`:"";
     if(d)lastDay=key;
     return head+`<tr><td style="white-space:nowrap">${d?timeOnly.format(d):"—"}</td><td><b>${t.code}</b></td><td>${cents(t.yes)}</td><td>${cents(t.no??(t.yes!=null?1-t.yes:null))}</td><td>${Math.round(t.count).toLocaleString()}</td><td>$${t.dollars.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td>${t.taker||"—"}</td><td class="mut">${t.id?String(t.id).slice(0,8):"—"}</td></tr>`}).join("");
-  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+)${tradeMin?` and ≥ your $${tradeMin} minimum`:""} · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades.</p>
-  <label class="mut">Min $ <input id="trademin" type="number" min="0" step="10" value="${tradeMin}"></label>
+  const tmFocus=document.activeElement?.id==="trademin",tmSel=tmFocus?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+  el.innerHTML=`<p class="mut">Last ${all.length} trades (up to 1000/market) · large = ≥90th percentile ($${thresh.toFixed(0)}+) and ≥ ${tradeMin.toLocaleString()} contracts · net flow lean ${lean>=0.10?"YES":lean<=-0.10?"NO":"neutral"} (${(lean*100).toFixed(0)}%) · newest ${rows.length} large trades.</p>
+  <label class="mut">Min contracts (defaults to 500) <input id="trademin" type="number" min="0" step="50" value="${tradeMinDraft??tradeMin}"></label> <button id="trademin-apply" type="button">Apply</button>
   <table><tr><th style="white-space:nowrap">Time (ET)</th><th>Team Yes</th><th>Yes price</th><th>No price</th><th>Contracts</th><th>$ size</th><th>Taker side</th><th>Trade ID</th></tr>
-  ${body}</table>`;
-  if($("trademin"))$("trademin").onchange=ev=>{tradeMin=Math.max(0,parseFloat(ev.target.value)||0);saveSettings();renderTrades()};
+  ${body||'<tr><td colspan="8" class="mut">No trades meet this filter.</td></tr>'}</table>`;
+  const tm=$("trademin"),applyTradeMin=()=>{tradeMin=Math.max(0,Math.round(parseFloat(tm.value)||0));tradeMinDraft=null;saveSettings();renderTrades()};
+  if(tm){tm.oninput=ev=>{tradeMinDraft=ev.target.value};tm.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();applyTradeMin()}};
+    if(tmFocus){tm.focus();try{tm.setSelectionRange(tmSel[0],tmSel[1])}catch{}}}
+  if($("trademin-apply"))$("trademin-apply").onclick=applyTradeMin;
 }
 load(); setInterval(()=>{if(!document.hidden)loadBook()},5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused){
