@@ -965,10 +965,10 @@
    "ask": 0.57,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-29T17:03:25.182310+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null,
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-31T17:03:25.968779+00:00",
+   "finalScore": "NYI 2 \u00b7 WSH 4",
    "publishedAt": "2026-12-29T19:04:30.434542+00:00",
    "commitSha": "be6e81c6693ffdb45a3b5a1c57f5735b70698bbf",
    "latePublished": false
@@ -992,10 +992,10 @@
    "ask": 0.61,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-29T17:03:25.182310+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null,
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-31T17:03:25.968779+00:00",
+   "finalScore": "FLA 4 \u00b7 BUF 3",
    "publishedAt": "2026-12-29T19:04:30.434542+00:00",
    "commitSha": "be6e81c6693ffdb45a3b5a1c57f5735b70698bbf",
    "latePublished": false
@@ -1019,10 +1019,10 @@
    "ask": 0.55,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-29T17:03:25.182310+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null,
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-31T17:03:25.968779+00:00",
+   "finalScore": "BOS 1 \u00b7 EDM 4",
    "publishedAt": "2026-12-29T19:04:30.434542+00:00",
    "commitSha": "be6e81c6693ffdb45a3b5a1c57f5735b70698bbf",
    "latePublished": false
@@ -1046,10 +1046,10 @@
    "ask": 0.5,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-29T17:03:25.182310+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null,
+   "status": "resolved",
+   "outcome": "loss",
+   "resolvedAt": "2026-12-31T17:03:25.968779+00:00",
+   "finalScore": "VAN 3 \u00b7 SEA 1",
    "publishedAt": "2026-12-29T19:04:30.434542+00:00",
    "commitSha": "be6e81c6693ffdb45a3b5a1c57f5735b70698bbf",
    "latePublished": false
@@ -1073,10 +1073,10 @@
    "ask": 0.63,
    "variant": "v1-shrink085",
    "pickedAt": "2026-12-29T17:03:25.182310+00:00",
-   "status": "open",
-   "outcome": null,
-   "resolvedAt": null,
-   "finalScore": null,
+   "status": "resolved",
+   "outcome": "win",
+   "resolvedAt": "2026-12-31T17:03:25.968779+00:00",
+   "finalScore": "LA 3 \u00b7 TOR 2",
    "publishedAt": "2026-12-29T19:04:30.434542+00:00",
    "commitSha": "be6e81c6693ffdb45a3b5a1c57f5735b70698bbf",
    "latePublished": false
@@ -1323,38 +1323,227 @@
    "publishedAt": "2026-12-30T17:11:04.451371+00:00",
    "commitSha": "3282a82e2bf30d097fd4f1dcc34fca443bbb122b",
    "latePublished": false
-  }
- ],
- "updatedAt": "2026-12-30T17:11:04.451371+00:00",
- "lastRunSkippedNoEstimate": [
+  },
   {
    "gameId": "KXNHLGAME-27JAN01FLANSH",
-   "game": "FLA @ NSH",
+   "espnId": "401893042",
+   "date": "2027-01-01",
    "start": "2027-01-01T19:00Z",
-   "reason": "NO ESTIMATE"
+   "game": "FLA @ NSH",
+   "teams": [
+    "FLA",
+    "NSH"
+   ],
+   "pick": "FLA",
+   "ticker": "KXNHLGAME-27JAN01FLANSH-FLA",
+   "modelProb": 0.5276,
+   "uncertainty": 0.0488,
+   "estimate": 0.5325,
+   "price": 0.545,
+   "ask": 0.55,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-31T17:03:25.968779+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
   },
   {
    "gameId": "KXNHLGAME-27JAN01BOSCHI",
-   "game": "BOS @ CHI",
+   "espnId": "401893043",
+   "date": "2027-01-01",
    "start": "2027-01-01T20:00Z",
-   "reason": "NO ESTIMATE"
+   "game": "BOS @ CHI",
+   "teams": [
+    "BOS",
+    "CHI"
+   ],
+   "pick": "BOS",
+   "ticker": "KXNHLGAME-27JAN01BOSCHI-BOS",
+   "modelProb": 0.5705,
+   "uncertainty": 0.0465,
+   "estimate": 0.583,
+   "price": 0.565,
+   "ask": 0.57,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-31T17:03:25.968779+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
   },
   {
    "gameId": "KXNHLGAME-27JAN01PHISJ",
-   "game": "PHI @ SJ",
+   "espnId": "401893045",
+   "date": "2027-01-01",
    "start": "2027-01-01T21:00Z",
-   "reason": "NO ESTIMATE"
+   "game": "PHI @ SJ",
+   "teams": [
+    "PHI",
+    "SJ"
+   ],
+   "pick": "SJ",
+   "ticker": "KXNHLGAME-27JAN01PHISJ-SJ",
+   "modelProb": 0.5148,
+   "uncertainty": 0.0413,
+   "estimate": 0.5174,
+   "price": 0.515,
+   "ask": 0.52,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-31T17:03:25.968779+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
   },
   {
    "gameId": "KXNHLGAME-27JAN01NJANA",
-   "game": "NJ @ ANA",
+   "espnId": "401893044",
+   "date": "2027-01-01",
    "start": "2027-01-01T21:00Z",
-   "reason": "NO ESTIMATE"
+   "game": "NJ @ ANA",
+   "teams": [
+    "NJ",
+    "ANA"
+   ],
+   "pick": "NJ",
+   "ticker": "KXNHLGAME-27JAN01NJANA-NJ",
+   "modelProb": 0.5613,
+   "uncertainty": 0.049,
+   "estimate": 0.5721,
+   "price": 0.58,
+   "ask": 0.59,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-31T17:03:25.968779+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
   },
   {
    "gameId": "KXNHLGAME-27JAN01MINPIT",
-   "game": "MIN @ PIT",
+   "espnId": "401893046",
+   "date": "2027-01-01",
    "start": "2027-01-01T23:00Z",
+   "game": "MIN @ PIT",
+   "teams": [
+    "MIN",
+    "PIT"
+   ],
+   "pick": "MIN",
+   "ticker": "KXNHLGAME-27JAN01MINPIT-MIN",
+   "modelProb": 0.599,
+   "uncertainty": 0.0468,
+   "estimate": 0.6164,
+   "price": 0.625,
+   "ask": 0.63,
+   "variant": "v1-shrink085",
+   "pickedAt": "2026-12-31T17:03:25.968779+00:00",
+   "status": "open",
+   "outcome": null,
+   "resolvedAt": null,
+   "finalScore": null,
+   "publishedAt": null,
+   "commitSha": null,
+   "latePublished": null
+  }
+ ],
+ "updatedAt": "2026-12-31T17:03:25.968779+00:00",
+ "lastRunSkippedNoEstimate": [
+  {
+   "gameId": "KXNHLGAME-27JAN02MTLFLA",
+   "game": "MTL @ FLA",
+   "start": "2027-01-02T18:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02EDMDET",
+   "game": "EDM @ DET",
+   "start": "2027-01-02T20:30Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02NSHCAR",
+   "game": "NSH @ CAR",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02OTTWSH",
+   "game": "OTT @ WSH",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02BOSCBJ",
+   "game": "BOS @ CBJ",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02BUFTB",
+   "game": "BUF @ TB",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02STLMIN",
+   "game": "STL @ MIN",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02CGYWPG",
+   "game": "CGY @ WPG",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02TORSJ",
+   "game": "TOR @ SJ",
+   "start": "2027-01-03T00:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02CHIDAL",
+   "game": "CHI @ DAL",
+   "start": "2027-01-03T01:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02NJLA",
+   "game": "NJ @ LA",
+   "start": "2027-01-03T02:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02COLVGK",
+   "game": "COL @ VGK",
+   "start": "2027-01-03T03:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02VANUTA",
+   "game": "VAN @ UTA",
+   "start": "2027-01-03T03:00Z",
+   "reason": "NO ESTIMATE"
+  },
+  {
+   "gameId": "KXNHLGAME-27JAN02NYISEA",
+   "game": "NYI @ SEA",
+   "start": "2027-01-03T03:00Z",
    "reason": "NO ESTIMATE"
   }
  ],
