@@ -388,9 +388,14 @@ function renderSignals(){
     if(fastMove.has(r.g.id+r.t.code))out.push("fast move ≥"+(fastThr*100).toFixed(0)+"pp/5min");
     return out};
   const hot=rows.filter(r=>reasons(r).length&&(spreadOf(r)==null||spreadOf(r)<=spreadMax));
-  $("alerts").innerHTML=hot.length?`<div class="card" style="border-color:var(--warn)"><b>Signal alert:</b> ${hot.slice(0,5).map(r=>r.t.code+" ("+reasons(r).join(", ")+")").join(" · ")} <span class="mut">(in-page only; informational, not advice)</span> <button id="notify">Enable browser notifications while tab open</button></div>`:"";
+  // Alerts span every open game (today through ~a week out), so each entry
+  // must name its matchup and start date/time ET — a bare team code reads
+  // like a game happening now. Tap an entry to open that game.
+  const alertLabel=r=>`${r.t.code} · ${r.g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(r.g.start)} · ${reasons(r).join(", ")}`;
+  $("alerts").innerHTML=hot.length?`<div class="card" style="border-color:var(--warn)"><b>Signal alert</b> <span class="mut">(all open games, not just today; in-page only, informational, not advice)</span>${hot.slice(0,5).map(r=>`<div class="alert-row" data-id="${r.g.id}" title="Show this game" style="cursor:pointer;padding:4px 0"><b>${r.t.code}</b> · ${r.g.teams.map(x=>x.code).join(" @ ")} · ${fmtT(r.g.start)} · ${reasons(r).join(", ")}</div>`).join("")}<button id="notify">Enable browser notifications while tab open</button></div>`:"";
+  document.querySelectorAll(".alert-row").forEach(el=>el.onclick=()=>selectGame(el.dataset.id));
   if($("notify"))$("notify").onclick=()=>Notification.requestPermission();
-  if(window.Notification&&Notification.permission==="granted")for(const r of hot.slice(0,50)){const k=r.g.id+r.t.code,last=notified.get(k)||0;if(Date.now()-last>300000){notified.set(k,Date.now());new Notification("Kalshi signal: "+r.t.code,{body:reasons(r).join(", ")+" — paper/informational only"})}}
+  if(window.Notification&&Notification.permission==="granted")for(const r of hot.slice(0,50)){const k=r.g.id+r.t.code,last=notified.get(k)||0;if(Date.now()-last>300000){notified.set(k,Date.now());new Notification("Kalshi signal: "+r.t.code,{body:alertLabel(r)+" — paper/informational only"})}}
   if(!rows.length){$("signals").innerHTML='<span class="mut">No estimates yet — DraftKings lines via ESPN usually post closer to game day.</span>';return}
   $("signals").innerHTML=`<label class="mut">Edge ≥ <input id="thr" type="number" step="0.5" min="0" value="${threshold*100}"> %</label>
   <label class="mut">Gap ≥ <input id="gapthr" type="number" step="0.5" min="0" value="${gapThr*100}"> pp</label>
