@@ -84,7 +84,25 @@ async function espnEvents(espnPath, dates) {
           }
         }
         const st = e.status || comp.status || {};
-        byPair.set(codes.join("|")+"|"+dt, { espnId: e.id, start: e.date, teams, estimates,
+        // Broadcast networks (verified Jan 1, 2027: NHL 5/5, NFL slate
+        // 16/16 across Jan 2-4, NBA 5/6 that day, MLB off-season).
+        // comp.broadcasts[] = {market: national|home|away, names:[...]} is
+        // the complete list; geoBroadcasts sometimes omits entries (e.g.
+        // NBA League Pass) but adds TV/Streaming type per name+market.
+        const geoType = new Map();
+        for (const gb of comp.geoBroadcasts || []) {
+          const name = gb.media?.shortName, market = String(gb.market?.type || "").toLowerCase();
+          if (name && market) geoType.set(market + "|" + name, gb.type?.shortName || null);
+        }
+        const broadcasts = [];
+        for (const b of comp.broadcasts || []) {
+          const market = String(b.market || "").toLowerCase();
+          const names = [...new Set((b.names || []).filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim()))];
+          if (!market || !names.length) continue;
+          broadcasts.push({ market, names,
+            types: names.map((n) => geoType.get(market + "|" + n) || null) });
+        }
+        byPair.set(codes.join("|")+"|"+dt, { espnId: e.id, start: e.date, teams, estimates, broadcasts,
           provider: odds?.provider?.displayName || null,
           live: { state: st.type?.state || null, detail: st.type?.shortDetail || st.type?.detail || null,
                   period: st.period ?? null, clock: st.displayClock || null, completed: !!st.type?.completed } });
@@ -139,6 +157,7 @@ async function buildSport(key) {
     games.push({ id: eventTicker, sport: key, series: cfg.series, teams,
       start: match?.start || null, espnId: match?.espnId || null,
       estimateProvider: match?.provider || null, live: match?.live || null,
+      broadcasts: match ? (match.broadcasts || []) : null,
       volume: teams.reduce((a, t) => a + t.volume, 0), _date: tickerDate(eventTicker) });
   }
   // Dedupe duplicate listings of the same game (e.g. Kalshi listing the
