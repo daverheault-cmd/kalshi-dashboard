@@ -180,7 +180,13 @@ const VARIANTS=[
   band:"±4pp + 0.5×|estimate−ask|, cap ±15pp",
   noEstimate:"no de-vigged sportsbook estimate → NO ESTIMATE",
   hypothesis:"Shrinking the de-vigged book estimate toward 50% beats the raw Kalshi price on Brier",
-  scanCount:1,window:"forward paper picks from 2026-12-24; verdict ≥10 resolved, ideally 30",
+  scanCount:1,window:"forward paper picks from 2026-12-24; verdict at 34 eligible 2026-12-31",
+  status:"KILLED 2026-12-31 (Brier + calibration)"},
+ {id:"v2-shrink070-gate",predeclared:"2026-12-31",shrinkage:0.70,
+  band:"±4pp + 0.5×|estimate−ask|, cap ±15pp",
+  noEstimate:"no de-vigged sportsbook estimate → NO ESTIMATE; gate fail → NO EDGE skip (recorded, not counted)",
+  hypothesis:"Stronger shrink (0.70) plus an edge gate (model ≥55% and |model−market| ≥3pp) improves calibration/Brier vs market",
+  scanCount:1,window:"approved by both Davids 2027-01-01; first scan 2027-01-02 12:03 ET; verdict at 30 non-late resolved, report at 10/20",
   status:"ACTIVE"}
 ];
 const ACTIVE=VARIANTS[VARIANTS.length-1];
@@ -682,7 +688,7 @@ function drawChart(){
 function renderCalib(){
   const manual=paper().filter(x=>x.closed!=null&&x.model!=null)
     .map(x=>({model:x.model,price:x.price,y:x.closed>=0.99?1:0}));
-  const lateN=autoPicks.filter(x=>x.latePublished).length;const auto=autoPicks.filter(x=>x.status==="resolved"&&x.modelProb!=null&&!x.latePublished)
+  const lateN=autoPicks.filter(x=>x.latePublished).length;const auto=autoPicks.filter(x=>x.variant===ACTIVE.id&&x.status==="resolved"&&x.modelProb!=null&&!x.latePublished)
     .map(x=>({model:x.modelProb,price:x.price,y:x.outcome==="win"?1:0}));
   const p=[...auto,...manual];
   let brier=0,ll=0,mBrier=0; const bins=Array.from({length:5},()=>({n:0,pred:0,act:0}));
@@ -718,7 +724,7 @@ function renderCalib(){
 function renderAuto(){
   if(!autoPicks.length){$("autopicks").innerHTML='<span class="mut">No auto picks logged yet. Hannah picks every NHL game daily (higher model probability; NO ESTIMATE games skipped, never invented).</span>';return}
   const rows=[...autoPicks].slice(-20).reverse();
-  $("autopicks").innerHTML=`<p class="mut">${autoPicks.length} auto picks logged · ${autoPicks.filter(x=>x.status==="resolved").length} resolved · variant v1-shrink085 · paper-only</p>
+  $("autopicks").innerHTML=`<p class="mut">${autoPicks.length} auto picks logged · ${autoPicks.filter(x=>x.status==="resolved").length} resolved · active variant ${ACTIVE.id} · paper-only</p>
   <table><tr><th>Date (ET)</th><th>Game</th><th>Pick</th><th>Predicted</th><th>Price</th><th>Status</th></tr>
   ${rows.map(x=>`<tr><td>${x.date}</td><td>${x.game}</td><td><b>${x.pick}</b></td><td>${pct(x.modelProb)} ±${Math.round(x.uncertainty*100)}%</td><td>${cents(x.price)}</td>
   <td>${x.status==="resolved"?`<b class="${x.outcome==="win"?"pos":"neg"}">${x.outcome.toUpperCase()}</b> <span class="mut">${x.finalScore||""}</span>`:'<span class="mut">open</span>'}</td></tr>`).join("")}</table>`;
