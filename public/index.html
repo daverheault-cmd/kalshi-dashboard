@@ -37,9 +37,10 @@ input{background:var(--bg);color:var(--text);border:1px solid var(--line);border
 .prog{flex:1;min-width:90px;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--good);border-radius:99px;transition:width .25s linear}
 .ticker{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut);margin:8px 2px 0;word-break:break-all}
-.datenav{display:flex;align-items:center;gap:12px;margin:10px 0 2px}
-.datenav b{font-size:17px}
-.datenav button{min-width:52px;font-size:18px}
+.datenav{display:inline-flex;align-items:center;gap:6px;margin:0}
+.datenav b{font-size:15px;white-space:nowrap}
+.datenav button{min-width:44px;padding:0 10px;font-size:18px}
+.datenav #datetoday{font-size:14px}
 .marketcard{text-align:left;margin-top:14px}
 #detail{background:none;border:none;box-shadow:none;padding:0;overflow:visible}
 .scorecard{background:var(--surface);border:none;border-radius:14px;padding:18px 14px;margin:0 0 .8rem;text-align:center;box-shadow:none}
@@ -122,13 +123,14 @@ body.drawer-open{overflow:hidden}
   <span class="live-badge off" id="livebadge">● LIVE</span>
   <span class="segmented"><button id="tab-nhl">NHL</button><button id="tab-nfl">NFL</button><button id="tab-nba">NBA</button><button id="tab-mlb">MLB</button></span>
   <select id="gamepick" aria-label="Pick a game"></select>
+  <span class="datenav"><button id="dateprev" aria-label="Previous date">‹</button><b id="datelabel">Today</b><button id="datenext" aria-label="Next date">›</button><button id="datetoday">Today</button></span>
 </div>
+<p class="mut" id="daterange" style="margin:2px"></p>
 <div class="row" style="justify-content:flex-end;margin-top:8px">
   <button id="pause">⏸ Pause</button><button id="refresh">↻ Refresh</button>
 </div>
 <div class="fresh"><span id="freshdot" style="color:var(--good)">●</span><span id="fresh">Loading live Kalshi + ESPN data…</span><span class="prog"><i id="progfill" style="width:0%"></i></span></div>
 <p class="mut" id="status" style="margin:2px"></p><div id="alerts"></div>
-<div class="datenav"><button id="dateprev" aria-label="Previous date">‹</button><b id="datelabel">Today</b><button id="datenext" aria-label="Next date">›</button><button id="datetoday">Today</button></div><p class="mut" id="daterange" style="margin:2px"></p>
 <div class="card" id="detail">Pick a game below.</div>
 
 <h2>Signals — ranked by edge (estimate − ask − est. fee)</h2>
